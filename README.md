@@ -18,7 +18,7 @@ npm run tokens    # regenerate branding/tokens.css and fonts.css, check contrast
 ## Brand assets
 
 `npm run brand` (`scripts/make-brand.mjs`) builds the logo files, icons, web manifest and share image from `branding/logo/mark.svg`,
-`favicon.svg`, `favicon-small.svg` (the 16 px drawing), `branding/tokens.json` and the Overpass fonts. Text is turned into paths. The outputs
+`favicon.svg` (home-screen icons), `favicon-small.svg` (browser tabs), `branding/tokens.json` and the Overpass fonts. Text is turned into paths. The outputs
 are committed; edit the sources, run the command and commit the result.
 
 | File | Use |

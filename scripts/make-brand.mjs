@@ -68,20 +68,19 @@ for (const [name, body] of Object.entries(out)) fs.writeFileSync(`branding/logo/
 
 // ---- icons ----
 const png = (svg, size) => sharp(Buffer.from(svg), { density: Math.max(72, Math.ceil((72 * size) / 64)) }).resize(size, size).png().toBuffer();
-const favSvg = fs.readFileSync('branding/logo/favicon.svg', 'utf8');
 // Home-screen icons are full-bleed squares (the system rounds them), with the sign's border kept clear of the corners.
 const tile = svgDoc(64, 64, `  <rect width="64" height="64" fill="${light.brand}"/>\n  <g transform="translate(32 32) scale(0.86) translate(-32 -32)">${favicon}</g>`);
 
-fs.copyFileSync('branding/logo/favicon.svg', 'public/favicon.svg');
+// Browser tabs use the drawing made for small sizes (branding/logo/favicon-small.svg); home-screen icons use the bordered one.
+fs.copyFileSync('branding/logo/favicon-small.svg', 'public/favicon.svg');
 fs.writeFileSync('public/apple-touch-icon.png', await png(tile, 180));
 fs.writeFileSync('public/icon-192.png', await png(tile, 192));
 fs.writeFileSync('public/icon-512.png', await png(tile, 512));
 
-// favicon.ico: a directory of PNG images (16, 32, 48).
-// The 16 px entry uses the drawing made for that size (branding/logo/favicon-small.svg).
+// favicon.ico: a directory of PNG images (16, 32, 48), all from the small-size drawing.
 const smallSvg = fs.readFileSync('branding/logo/favicon-small.svg', 'utf8');
 const small = (size) => sharp(Buffer.from(smallSvg), { density: (72 * size) / 16 }).resize(size, size).png().toBuffer();
-const sizes = [16, 32, 48], images = await Promise.all(sizes.map((s) => (s === 16 ? small(16) : png(favSvg, s))));
+const sizes = [16, 32, 48], images = await Promise.all(sizes.map(small));
 const head = Buffer.alloc(6 + 16 * sizes.length);
 head.writeUInt16LE(1, 2); head.writeUInt16LE(sizes.length, 4);
 let offset = head.length;
@@ -104,10 +103,15 @@ const W = 1200, H = 630;
 const parts = [
   `<rect width="${W}" height="${H}" fill="${light.brand}"/>`,
   `<rect x="30" y="30" width="${W - 60}" height="${H - 60}" rx="28" fill="none" stroke="#fff" stroke-width="7"/>`,
-  placeMark(mark, 90, 100, 108),
-  text('Straatwijsheid', { size: 112, x: 90, y: 345, fill: '#fff' }).svg,
-  text('What are Dutch streets named after?', { weight: 'semibold', size: 48, x: 94, y: 424, fill: '#fff' }).svg,
 ];
+// The mark's arrow on its own, beside the name and a little taller than the capitals, centred on them.
+const NAME = { size: 124, baseline: 268 };
+const capH = (fonts.extrabold.capHeight / fonts.extrabold.unitsPerEm) * NAME.size;
+// The arrow's strokes span x 10.4..27.6 and y 18.9..46.1 of the mark's box (centre lines plus half the 4.2 stroke).
+const arrowH = capH * 1.3, k = arrowH / 27.2, arrowW = 17.2 * k;
+parts.push(`<path transform="translate(${r(94 - 10.4 * k)} ${r(NAME.baseline - capH / 2 - arrowH / 2 - 18.9 * k)}) scale(${r(k)})" d="M19 44V24M12.5 29.5 19 21l6.5 8.5" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  text('Straatwijsheid', { size: NAME.size, x: 94 + arrowW + 34, y: NAME.baseline, fill: '#fff' }).svg,
+  text('What are Dutch streets named after?', { weight: 'semibold', size: 48, x: 94, y: 382, fill: '#fff' }).svg);
 let x = 94;
 for (const [label, colour] of [['Person', cat.person.base], ['Place', cat.place.base], ['Thing', light.accent]]) {
   const ink = label === 'Thing' ? light['accent-ink'] : '#fff';
