@@ -9,11 +9,15 @@
     "tokens": "python3 branding/build_tokens.py",
     "sync": "node scripts/sync-docs.mjs",
     "predev": "npm run sync",
-    "prebuild": "npm run sync"
+    "prebuild": "npm run sync",
+    "brand": "node scripts/make-brand.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.1",
     "astro": "^7.4.13",
     "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "fontkit": "^2.0.4"
   }
 }
