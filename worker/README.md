@@ -4,7 +4,7 @@ Receives submissions from the form on https://straatwijsheid.nl/meedoen/ and ope
 `straatwijsheid/knowledge` labelled `from-form`. The optional email is kept in Workers KV under `email:<issue number>`
 and expires after 90 days; it is never put in the issue. Design: website#3.
 
-    cd worker && node --test test/        # unit tests, no network or Cloudflare account needed
+    cd worker && npm test                  # unit tests, no network or Cloudflare account needed
 
 ## Deploy (once, from your machine)
 
