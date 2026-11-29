@@ -4,7 +4,9 @@ description: Every street in the covered gemeenten, coloured by what it is named
 template: splash
 ---
 
-<p><a class="sl-link-button primary" href="https://maps.straatwijsheid.nl/">Open the full map</a></p>
+import { LinkButton } from '@astrojs/starlight/components';
+
+<LinkButton href="https://maps.straatwijsheid.nl/" icon="right-arrow">Open the full map</LinkButton>
 
 <iframe class="sw-embed" src="https://maps.straatwijsheid.nl/?embed=1" title="Straatwijsheid map" loading="lazy"></iframe>
 
