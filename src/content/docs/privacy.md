@@ -3,7 +3,7 @@ title: Privacy
 description: What data Straatwijsheid collects, why, who can see it and how to have it removed.
 ---
 
-*Last updated 25 November 2026.*
+*Last updated 29 November 2026.*
 
 Straatwijsheid is a hobby project and an open dataset. It collects as little as possible.
 
@@ -28,6 +28,7 @@ On GitHub, what you write is public and governed by [GitHub's terms](https://doc
 - Your proposal or report becomes a **public** issue in the [knowledge repository](https://github.com/straatwijsheid/knowledge), including your name if you give one. Do not put anything private in it. The form service creates the issue for you, so your IP address and email address are not in it.
 - An email address is optional. If you give one, it is **not** put in the public issue, which says only "contact on file". It is stored privately in Cloudflare Workers KV for up to 90 days so I can reply, then deleted automatically.
 - Cloudflare Turnstile checks that you are a person and not a bot. Cloudflare processes your IP address and browser signals for that purpose, under [its own privacy policy](https://www.cloudflare.com/privacypolicy/). The form service runs on Cloudflare Workers, so your submission passes through Cloudflare on its way to GitHub.
+- To stop floods, Cloudflare briefly counts submissions per IP address (for about a minute). We do not store or log the address.
 - The form service does not log what you write.
 - By contributing you agree your answer may be published under CC-BY 4.0, credited as you wish.
 

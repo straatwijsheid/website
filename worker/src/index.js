@@ -125,8 +125,10 @@ export default {
       console.error('turnstile refused:', ts.codes.join(','));
       return json(403, { ok: false, error: 'turnstile', codes: ts.codes }, headers);
     }
-    if (env.LIMITER && !(await env.LIMITER.limit({ key: ip || 'unknown' })).success) {
-      return json(429, { ok: false, error: 'rate_limited' }, headers);
+    // Per address first, so one noisy sender does not use up everybody's allowance; then a cap across all senders.
+    // Neither the address nor the submission is logged.
+    for (const [limiter, key] of [[env.LIMITER, ip || 'unknown'], [env.LIMITER_ALL, 'all']]) {
+      if (limiter && !(await limiter.limit({ key })).success) return json(429, { ok: false, error: 'rate_limited' }, headers);
     }
 
     let issue;

@@ -137,3 +137,16 @@ test('the email check accepts ordinary addresses, rejects malformed ones and sta
   validate({ ...good, email: '!@!.' + '!.'.repeat(120) + '@' });
   assert.ok(performance.now() - t < 50);
 });
+
+test('the overall cap applies, and a sender over their own limit does not use it up', async () => {
+  let calls = stubFetch(); const seen = [];
+  const limiter = (ok) => ({ limit: async ({ key }) => { seen.push(key); return { success: ok }; } });
+  let r = await worker.fetch(post(good, { 'CF-Connecting-IP': '192.0.2.1' }), env({ LIMITER: limiter(true), LIMITER_ALL: limiter(false) }));
+  assert.equal(r.status, 429);
+  assert.deepEqual(seen, ['192.0.2.1', 'all']);
+  assert.ok(!calls.some((c) => hostOf(c.url) === 'api.github.com'));
+  seen.length = 0;
+  r = await worker.fetch(post(good, { 'CF-Connecting-IP': '192.0.2.1' }), env({ LIMITER: limiter(false), LIMITER_ALL: limiter(true) }));
+  assert.equal(r.status, 429);
+  assert.deepEqual(seen, ['192.0.2.1']);
+});

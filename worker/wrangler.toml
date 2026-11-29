@@ -13,4 +13,15 @@ ALLOWED_ORIGIN = "https://straatwijsheid.nl"
 binding = "EMAILS"
 id = "c21cc586d4f3463690af748d296421e4"
 
+# Rate limits (Cloudflare counts per location and approximately; the window can only be 10 or 60 seconds).
+[[ratelimits]]
+name = "LIMITER"          # per sender address
+namespace_id = "5401"
+simple = { limit = 3, period = 60 }
+
+[[ratelimits]]
+name = "LIMITER_ALL"      # everybody together
+namespace_id = "5402"
+simple = { limit = 20, period = 60 }
+
 # Secrets (never in this file):  npx wrangler secret put GH_TOKEN   and   npx wrangler secret put TURNSTILE_SECRET

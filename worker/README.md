@@ -24,6 +24,8 @@ Turnstile: Cloudflare dashboard, Turnstile, Add widget, hostname `straatwijsheid
 
     npx wrangler kv key delete --binding EMAILS "email:<issue number>"
 
-## Optional later
+## Rate limits
 
-A rate-limit binding named `LIMITER` is used when present (see Cloudflare's rate limiting binding); Turnstile is the main defence.
+Turnstile is the main defence. Behind it, two Cloudflare rate-limit bindings in `wrangler.toml`: `LIMITER` (3 submissions per minute per sender
+address) and `LIMITER_ALL` (20 per minute in total). Cloudflare counts them per location and only approximately, so they stop floods, not a slow
+trickle. A submission is only counted after it passes validation and Turnstile.
