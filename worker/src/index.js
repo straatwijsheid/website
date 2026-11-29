@@ -2,6 +2,8 @@
 // checks it, and opens a public issue in the knowledge repository. The optional email never goes into the
 // issue: it is kept in Workers KV under the issue number and expires after 90 days.
 
+import { githubHeaders, issueToken } from './github-auth.js';
+
 const MAX_BODY_BYTES = 12_000;
 const EMAIL_TTL_SECONDS = 90 * 24 * 60 * 60;
 const LIMITS = { street: 120, gemeente: 80, answer: 2000, source: 500, name: 80, email: 254 };
@@ -82,13 +84,7 @@ async function verifyTurnstile(env, token, ip) {
 async function createIssue(env, issue) {
   const r = await fetch(`https://api.github.com/repos/${env.ISSUE_REPO}/issues`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.GH_TOKEN}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'Content-Type': 'application/json',
-      'User-Agent': 'straatwijsheid-form-worker',
-    },
+    headers: { ...githubHeaders(await issueToken(env)), 'Content-Type': 'application/json' },
     body: JSON.stringify({ title: issue.title, body: issue.body, labels: ['from-form'] }),
   });
   if (!r.ok) throw new Error(`GitHub answered ${r.status}`);

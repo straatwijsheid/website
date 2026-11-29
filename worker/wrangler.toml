@@ -7,6 +7,7 @@ preview_urls = false    # no extra preview hostnames
 [vars]
 ISSUE_REPO = "straatwijsheid/knowledge"
 ALLOWED_ORIGIN = "https://straatwijsheid.nl"
+GH_APP_ID = "5978223"      # the "Straatwijsheid Form" GitHub App (not secret). Issues: write on the knowledge repository only
 
 # Create once:  npx wrangler kv namespace create EMAILS   and paste the id here.
 [[kv_namespaces]]
@@ -24,4 +25,7 @@ name = "LIMITER_ALL"      # everybody together
 namespace_id = "5402"
 simple = { limit = 20, period = 60 }
 
-# Secrets (never in this file):  npx wrangler secret put GH_TOKEN   and   npx wrangler secret put TURNSTILE_SECRET
+# Secrets (never in this file):
+#   npx wrangler secret put GH_APP_PRIVATE_KEY < path/to/the-app.private-key.pem
+#   npx wrangler secret put TURNSTILE_SECRET
+# GH_TOKEN (a fine-grained token) is only used when GH_APP_PRIVATE_KEY is not set.
