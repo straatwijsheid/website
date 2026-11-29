@@ -41,6 +41,12 @@ export default defineConfig({
       defaultLocale: 'root',
       locales: { root: { label: 'English', lang: 'en' } },
       head: [
+        // Icons made by scripts/make-brand.mjs. Starlight adds the SVG favicon itself (`favicon` above).
+        { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '32x32' } },
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
+        { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' } },
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#0b5aa6' } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Straatwijsheid: what are Dutch streets named after?' } },
         { tag: 'meta', attrs: { property: 'og:image', content: SITE + '/og.png' } },
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
         { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },

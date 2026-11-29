@@ -14,3 +14,18 @@ npm run tokens    # regenerate branding/tokens.css and fonts.css, check contrast
 - `src/content/docs/` holds the pages. English is the root locale; a Dutch translation can be added as a `nl` locale later.
 - The map is embedded from <https://maps.straatwijsheid.nl/>.
 - Planned: documentation synced from the code and knowledge repositories, and the contribution form (a Cloudflare Worker that opens issues in a private repository).
+
+## Brand assets
+
+`npm run brand` (`scripts/make-brand.mjs`) builds the logo files, icons, web manifest and share image from `branding/logo/mark.svg`,
+`favicon.svg`, `favicon-small.svg` (the 16 px drawing), `branding/tokens.json` and the Overpass fonts. Text is turned into paths. The outputs
+are committed; edit the sources, run the command and commit the result.
+
+| File | Use |
+|---|---|
+| `branding/logo/lockup.svg`, `lockup-dark.svg` | mark and name, for light and dark backgrounds |
+| `branding/logo/lockup-mono.svg`, `mark-mono.svg` | one colour |
+| `branding/logo/wordmark.svg`, `wordmark-dark.svg` | the name alone |
+| `public/og.png` (source `branding/og.svg`) | link previews; the map site points at it too |
+| `public/favicon.*`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `site.webmanifest` | browser and home-screen icons |
+

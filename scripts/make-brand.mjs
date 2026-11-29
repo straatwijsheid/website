@@ -1,0 +1,125 @@
+// Builds the brand assets from the source SVGs (branding/logo/mark.svg and favicon.svg) and the Overpass fonts.
+//   npm run brand
+// Text is converted to paths, so nothing here depends on the font being installed. The outputs are committed.
+import fs from 'node:fs';
+import * as fontkit from 'fontkit';
+import sharp from 'sharp';
+
+const T = JSON.parse(fs.readFileSync('branding/tokens.json', 'utf8'));
+const light = T.color.light, dark = T.color.dark, cat = T.color.category;
+const fonts = Object.fromEntries(['semibold', 'bold', 'extrabold'].map((w) => [w, fontkit.openSync(`branding/fonts/overpass-${w}.woff2`)]));
+const r = (n) => Math.round(n * 100) / 100;
+
+/** Text as one SVG path with its baseline at (x, y). Returns the markup and the advance width. */
+function text(str, { weight = 'extrabold', size, x = 0, y = 0, fill }) {
+  const font = fonts[weight], scale = size / font.unitsPerEm, run = font.layout(str);
+  let pen = 0;
+  const parts = run.glyphs.map((g, i) => {
+    const p = run.positions[i];
+    const d = g.path.transform(scale, 0, 0, -scale, x + (pen + p.xOffset) * scale, y - p.yOffset * scale).toSVG();
+    pen += p.xAdvance;
+    return d;
+  });
+  return { svg: `<path fill="${fill}" d="${parts.join('')}"/>`, width: pen * scale, bbox: font.layout(str).bbox, scale };
+}
+
+const svgDoc = (w, h, body, label = 'Straatwijsheid') =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r(w)} ${r(h)}" width="${r(w)}" height="${r(h)}" role="img" aria-label="${label}">\n  <title>${label}</title>\n${body}\n</svg>\n`;
+const inner = (file) => fs.readFileSync(file, 'utf8').replace(/^[\s\S]*?<\/title>/, '').replace(/<\/svg>\s*$/, '').trim();
+const mark = inner('branding/logo/mark.svg');
+const favicon = inner('branding/logo/favicon.svg');
+
+// The mark's drawing spans x 3..61, y 9..55 of its 64-unit box: 58 x 46.
+const placeMark = (body, x, y, h) => `<g transform="translate(${r(x)} ${r(y)}) scale(${r(h / 46)}) translate(-3 -9)">${body}</g>`;
+
+/** The mark in a single colour: the sign filled, with border, arrow and badges cut out of it. */
+const monoMark = (colour) => `<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+  <rect x="3" y="9" width="58" height="46" rx="7" fill="#fff"/>
+  <rect x="6.5" y="12.5" width="51" height="39" rx="4" fill="none" stroke="#000" stroke-width="1.8"/>
+  <path d="M19 44V24M12.5 29.5 19 21l6.5 8.5" fill="none" stroke="#000" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#000"><rect x="33" y="17" width="19" height="8" rx="2"/><rect x="33" y="28" width="19" height="8" rx="2"/><rect x="33" y="39" width="19" height="8" rx="2"/></g>
+</mask><rect x="3" y="9" width="58" height="46" rx="7" fill="${colour}" mask="url(#cut)"/>`;
+
+// Wordmark, and the horizontal lockup: the mark as tall as 1.45 x the capital height, centred on the capitals.
+const SIZE = 100, PAD = 8;
+const cap = (fonts.extrabold.capHeight / fonts.extrabold.unitsPerEm) * SIZE;
+function wordmark(fill) {
+  const probe = text('Straatwijsheid', { size: SIZE, fill });
+  const top = probe.bbox.maxY * probe.scale, bottom = -probe.bbox.minY * probe.scale;
+  const t = text('Straatwijsheid', { size: SIZE, fill, x: PAD, y: PAD + top });
+  return svgDoc(t.width + 2 * PAD, top + bottom + 2 * PAD, `  ${t.svg}`);
+}
+function lockup(markBody, fill) {
+  const markH = cap * 1.45, markW = markH * (58 / 46), gap = cap * 0.38, height = markH + 2 * PAD;
+  const baseline = height / 2 + cap / 2;
+  const t = text('Straatwijsheid', { size: SIZE, fill, x: PAD + markW + gap, y: baseline });
+  return svgDoc(PAD * 2 + markW + gap + t.width, height, `  ${placeMark(markBody, PAD, PAD, markH)}\n  ${t.svg}`);
+}
+
+const out = {
+  'wordmark.svg': wordmark(light.brand),
+  'wordmark-dark.svg': wordmark(dark.ink),
+  'lockup.svg': lockup(mark, light.brand),           // for light backgrounds
+  'lockup-dark.svg': lockup(mark, dark.ink),         // for dark backgrounds
+  'lockup-mono.svg': lockup(monoMark(light.ink), light.ink),
+  'mark-mono.svg': svgDoc(64, 64, monoMark(light.ink)),
+};
+for (const [name, body] of Object.entries(out)) fs.writeFileSync(`branding/logo/${name}`, body);
+
+// ---- icons ----
+const png = (svg, size) => sharp(Buffer.from(svg), { density: Math.max(72, Math.ceil((72 * size) / 64)) }).resize(size, size).png().toBuffer();
+const favSvg = fs.readFileSync('branding/logo/favicon.svg', 'utf8');
+// Home-screen icons are full-bleed squares (the system rounds them), with the sign's border kept clear of the corners.
+const tile = svgDoc(64, 64, `  <rect width="64" height="64" fill="${light.brand}"/>\n  <g transform="translate(32 32) scale(0.86) translate(-32 -32)">${favicon}</g>`);
+
+fs.copyFileSync('branding/logo/favicon.svg', 'public/favicon.svg');
+fs.writeFileSync('public/apple-touch-icon.png', await png(tile, 180));
+fs.writeFileSync('public/icon-192.png', await png(tile, 192));
+fs.writeFileSync('public/icon-512.png', await png(tile, 512));
+
+// favicon.ico: a directory of PNG images (16, 32, 48).
+// The 16 px entry uses the drawing made for that size (branding/logo/favicon-small.svg).
+const smallSvg = fs.readFileSync('branding/logo/favicon-small.svg', 'utf8');
+const small = (size) => sharp(Buffer.from(smallSvg), { density: (72 * size) / 16 }).resize(size, size).png().toBuffer();
+const sizes = [16, 32, 48], images = await Promise.all(sizes.map((s) => (s === 16 ? small(16) : png(favSvg, s))));
+const head = Buffer.alloc(6 + 16 * sizes.length);
+head.writeUInt16LE(1, 2); head.writeUInt16LE(sizes.length, 4);
+let offset = head.length;
+sizes.forEach((s, i) => {
+  const e = 6 + 16 * i;
+  head.writeUInt8(s, e); head.writeUInt8(s, e + 1); head.writeUInt16LE(1, e + 4); head.writeUInt16LE(32, e + 6);
+  head.writeUInt32LE(images[i].length, e + 8); head.writeUInt32LE(offset, e + 12);
+  offset += images[i].length;
+});
+fs.writeFileSync('public/favicon.ico', Buffer.concat([head, ...images]));
+
+fs.writeFileSync('public/site.webmanifest', JSON.stringify({
+  name: 'Straatwijsheid', short_name: 'Straatwijsheid', start_url: '/', display: 'browser',
+  theme_color: light.brand, background_color: light.paper,
+  icons: [192, 512].map((s) => ({ src: `/icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png' })),
+}, null, 2) + '\n');
+
+// ---- share image (Open Graph, 1200 x 630): a Dutch road sign ----
+const W = 1200, H = 630;
+const parts = [
+  `<rect width="${W}" height="${H}" fill="${light.brand}"/>`,
+  `<rect x="30" y="30" width="${W - 60}" height="${H - 60}" rx="28" fill="none" stroke="#fff" stroke-width="7"/>`,
+  placeMark(mark, 90, 100, 108),
+  text('Straatwijsheid', { size: 112, x: 90, y: 345, fill: '#fff' }).svg,
+  text('What are Dutch streets named after?', { weight: 'semibold', size: 48, x: 94, y: 424, fill: '#fff' }).svg,
+];
+let x = 94;
+for (const [label, colour] of [['Person', cat.person.base], ['Place', cat.place.base], ['Thing', light.accent]]) {
+  const ink = label === 'Thing' ? light['accent-ink'] : '#fff';
+  const width = text(label, { weight: 'bold', size: 36, fill: ink }).width + 52;
+  parts.push(`<rect x="${r(x)}" y="476" width="${r(width)}" height="64" rx="12" fill="${colour}" stroke="#fff" stroke-width="4"/>`,
+    text(label, { weight: 'bold', size: 36, x: x + 26, y: 521, fill: ink }).svg);
+  x += width + 22;
+}
+const domain = text('straatwijsheid.nl', { weight: 'bold', size: 34, fill: '#fff' });
+parts.push(text('straatwijsheid.nl', { weight: 'bold', size: 34, x: W - 94 - domain.width, y: 521, fill: '#fff' }).svg);
+const og = svgDoc(W, H, parts.join('\n'), 'Straatwijsheid: what are Dutch streets named after?');
+fs.writeFileSync('branding/og.svg', og);
+await sharp(Buffer.from(og)).png({ compressionLevel: 9 }).toFile('public/og.png');
+
+console.log('wrote', Object.keys(out).length, 'logo files, the icon set, the web manifest and og.png');
