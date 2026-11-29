@@ -11,11 +11,13 @@ function env(over = {}) {
     EMAILS: { put: async (k, v, o) => kv.set(k, { v, o }), kv }, ...over };
 }
 
+const hostOf = (url) => new URL(String(url)).hostname;
+
 function stubFetch({ turnstile = true, github = 201 } = {}) {
   const calls = [];
   globalThis.fetch = async (url, init) => {
     calls.push({ url: String(url), init });
-    if (String(url).includes('turnstile')) return new Response(JSON.stringify({ success: turnstile }));
+    if (hostOf(url) === 'challenges.cloudflare.com') return new Response(JSON.stringify({ success: turnstile }));
     return new Response(JSON.stringify({ number: 42, html_url: 'https://github.com/straatwijsheid/knowledge/issues/42' }), { status: github });
   };
   return calls;
@@ -30,7 +32,7 @@ test('valid submission creates a labelled issue and returns its number', async (
   assert.equal(r.status, 200);
   assert.equal((await r.json()).issue, 42);
   assert.equal(r.headers.get('Access-Control-Allow-Origin'), ORIGIN);
-  const gh = calls.find((c) => c.url.includes('api.github.com'));
+  const gh = calls.find((c) => hostOf(c.url) === 'api.github.com');
   assert.equal(gh.url, 'https://api.github.com/repos/straatwijsheid/knowledge/issues');
   assert.deepEqual(JSON.parse(gh.init.body).labels, ['from-form']);
   assert.equal(e.EMAILS.kv.size, 0);
@@ -40,7 +42,7 @@ test('the email is stored in KV with a 90-day expiry and never appears in the is
   const calls = stubFetch(); const e = env();
   const r = await worker.fetch(post({ ...good, email: 'a@b.nl', name: 'An' }), e);
   assert.equal(r.status, 200);
-  const gh = calls.find((c) => c.url.includes('api.github.com'));
+  const gh = calls.find((c) => hostOf(c.url) === 'api.github.com');
   assert.ok(!gh.init.body.includes('a@b.nl'));
   assert.ok(gh.init.body.includes('on file'));
   const stored = e.EMAILS.kv.get('email:42');
@@ -75,7 +77,7 @@ test('a failed Turnstile check is refused and no issue is created', async () => 
   const r = await worker.fetch(post(good), env());
   assert.equal(r.status, 403);
   assert.equal((await r.json()).error, 'turnstile');
-  assert.ok(!calls.some((c) => c.url.includes('api.github.com')));
+  assert.ok(!calls.some((c) => hostOf(c.url) === 'api.github.com'));
 });
 
 test('a missing token reports missing-token', async () => {
@@ -102,7 +104,7 @@ test('rate limiter, when bound, is applied', async () => {
   const calls = stubFetch();
   const r = await worker.fetch(post(good), env({ LIMITER: { limit: async () => ({ success: false }) } }));
   assert.equal(r.status, 429);
-  assert.ok(!calls.some((c) => c.url.includes('api.github.com')));
+  assert.ok(!calls.some((c) => hostOf(c.url) === 'api.github.com'));
 });
 
 test('validation: required, length, email, consent', () => {
@@ -126,4 +128,12 @@ test('user text cannot ping people or break the quote block', () => {
   const { title, body } = issueFrom({ street: '@alice street', gemeente: 'Z', answer: 'hi @bob\nsecond line', source: '', name: '@carol', email: '' });
   for (const s of [title, body]) assert.ok(!/@(?=\w)/.test(s));
   assert.ok(body.includes('> second line'));
+});
+
+test('the email check accepts ordinary addresses, rejects malformed ones and stays fast on hostile input', () => {
+  for (const ok of ['a@b.nl', 'jan.de.vries+kaart@mail.example.co.uk']) assert.ok(validate({ ...good, email: ok }).value, ok);
+  for (const bad of ['a@b', 'a@@b.nl', 'a@b..nl', 'a@.nl', 'a b@c.nl']) assert.equal(validate({ ...good, email: bad }).field, 'email', bad);
+  const t = performance.now();
+  validate({ ...good, email: '!@!.' + '!.'.repeat(120) + '@' });
+  assert.ok(performance.now() - t < 50);
 });

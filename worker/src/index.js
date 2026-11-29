@@ -5,7 +5,8 @@
 const MAX_BODY_BYTES = 12_000;
 const EMAIL_TTL_SECONDS = 90 * 24 * 60 * 60;
 const LIMITS = { street: 120, gemeente: 80, answer: 2000, source: 500, name: 80, email: 254 };
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Domain labels exclude '.', so there is only one way to match and the check stays linear (no backtracking blow-up).
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 function cors(env, origin) {
   return {
