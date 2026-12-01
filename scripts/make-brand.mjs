@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import * as fontkit from 'fontkit';
 import sharp from 'sharp';
+import { avatars } from './app-avatars.mjs';
 
 const T = JSON.parse(fs.readFileSync('branding/tokens.json', 'utf8'));
 const light = T.color.light, dark = T.color.dark, cat = T.color.category;
@@ -126,4 +127,12 @@ const og = svgDoc(W, H, parts.join('\n'), 'Straatwijsheid: what are Dutch street
 fs.writeFileSync('branding/og.svg', og);
 await sharp(Buffer.from(og)).png({ compressionLevel: 9 }).toFile('public/og.png');
 
-console.log('wrote', Object.keys(out).length, 'logo files, the icon set, the web manifest and og.png');
+// Avatars of the organisation and its GitHub Apps (scripts/app-avatars.mjs): SVG sources and 500 px PNGs to upload on GitHub, outside the site.
+fs.mkdirSync('branding/logo/apps', { recursive: true });
+fs.mkdirSync('branding/apps', { recursive: true });
+for (const [name, svg] of Object.entries(avatars)) {
+  fs.writeFileSync(`branding/logo/apps/${name}.svg`, svg);
+  fs.writeFileSync(`branding/apps/${name}.png`, await png(svg, 500));
+}
+
+console.log('wrote', Object.keys(out).length, 'logo files, the icon set, the web manifest, og.png and', Object.keys(avatars).length, 'avatars');

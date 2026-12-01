@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Straatwijsheid Docs Rebuild: roadworks">
+  <title>Straatwijsheid Docs Rebuild: roadworks</title>
+  <rect width="64" height="64" fill="#0b5aa6"/>
+  <path d="M32 4 61 56H3Z" fill="#d6221c" stroke="#d6221c" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M32 15.5 52.5 51H11.5Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="29" cy="30" r="3.4" fill="#1b1f2a"/>
+  <path d="M22.5 46c0-8 2.5-12 6.5-12s6.500 4 6.500 12z" fill="#1b1f2a"/>
+  <path d="M36 36l8 10" stroke="#1b1f2a" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M41.5 41.5l5.500 3.200-2.600 4-4-2.600z" fill="#1b1f2a"/>
+</svg>

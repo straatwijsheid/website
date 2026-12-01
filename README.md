@@ -21,6 +21,9 @@ npm run tokens    # regenerate branding/tokens.css and fonts.css, check contrast
 `favicon.svg` (home-screen icons), `favicon-small.svg` (browser tabs), `branding/tokens.json` and the Overpass fonts. Text is turned into paths. The outputs
 are committed; edit the sources, run the command and commit the result.
 
+The same command writes the avatars of the organisation and its GitHub Apps (`scripts/app-avatars.mjs`): SVG sources in `branding/logo/apps/` and 500 px PNGs in
+`branding/apps/`, which are uploaded by hand on GitHub's settings pages and are not part of the site.
+
 | File | Use |
 |---|---|
 | `branding/logo/lockup.svg`, `lockup-dark.svg` | mark and name, for light and dark backgrounds |
