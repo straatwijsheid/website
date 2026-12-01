@@ -3,7 +3,7 @@ title: Privacy
 description: What data Straatwijsheid collects, why, who can see it and how to have it removed.
 ---
 
-*Last updated 1 December 2026.*
+*Last updated 1 December 2026 (form suggestions).*
 
 Straatwijsheid is a hobby project and an open dataset. It collects as little as possible.
 
@@ -29,6 +29,7 @@ On GitHub, what you write is public and governed by [GitHub's terms](https://doc
 - An email address is optional. If you give one, it is **not** put in the public issue, which says only "contact on file". It is stored privately in Cloudflare Workers KV for up to 90 days so I can reply, then deleted automatically.
 - Cloudflare Turnstile checks that you are a person and not a bot. Cloudflare processes your IP address and browser signals for that purpose, under [its own privacy policy](https://www.cloudflare.com/privacypolicy/). The form service runs on Cloudflare Workers, so your submission passes through Cloudflare on its way to GitHub.
 - To stop floods, Cloudflare briefly counts submissions per IP address (for about a minute). We do not store or log the address.
+- The form suggests gemeenten and streets from small lists of names on the map site (`maps.straatwijsheid.nl`, hosted on GitHub Pages, which receives your IP address as any host does). Your browser fetches the list of gemeenten when you first click into the Gemeente box, and the list of streets for the gemeente you choose, so GitHub can see that you opened the form and, from the file name, which gemeente you chose. What you type is not sent there, and these requests carry no cookies and no referrer. If the lists cannot be fetched, the form works without suggestions.
 - The form service does not log what you write.
 - By contributing you agree your answer may be published under CC-BY 4.0, credited as you wish.
 
