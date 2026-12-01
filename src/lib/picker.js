@@ -64,3 +64,15 @@ export function canonical(value, names) {
 export function clearStreetOnChange(previousId, nextId, street, previousNames) {
   return previousId !== nextId && previousId !== null && !!previousNames && canonical(street, previousNames) !== null;
 }
+
+const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+
+/** What a link to the form asks for, from its query string: `?gemeente=gm0772&street=Kerkstraat` (the map's popup writes these).
+ *  `gemeente` is a CBS id; a link made by hand may give a name instead, and `gemeente_name` is the map's spelling to fall back on if the lists
+ *  cannot be read. Everything is cut to the boxes' own limits (80 and 120), with control characters removed: it goes into the boxes as text only. */
+export function readPrefill(search) {
+  const p = new URLSearchParams(search);
+  const given = clean(p.get('gemeente'), 80);
+  const id = given.toLowerCase();
+  return { id: ID.test(id) ? id : null, name: clean(p.get('gemeente_name'), 80) || (ID.test(id) ? '' : given), street: clean(p.get('street'), 120) };
+}
