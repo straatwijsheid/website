@@ -72,6 +72,18 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--sw-focus); outl
   border: 0; border-radius: var(--sw-radius-md); padding: var(--sw-space-3) var(--sw-space-6); cursor: pointer;
 }
 .sw-form .sw-submit:disabled { opacity: 0.6; cursor: wait; }
+.sw-form .sw-field { margin: 0 0 var(--sw-space-4); }
+.sw-form .sw-combo { position: relative; }
+.sw-form .sw-suggest {
+  position: absolute; z-index: 20; inset-inline: 0; top: 100%; margin: 2px 0 0; padding: 0; list-style: none;
+  max-height: 16rem; overflow-y: auto; background: var(--sw-surface); color: var(--sw-ink);
+  border: 1px solid var(--sw-line); border-radius: var(--sw-radius-sm); box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+}
+.sw-form .sw-suggest li { padding: var(--sw-space-2) var(--sw-space-3); cursor: pointer; overflow-wrap: anywhere; }
+.sw-form .sw-suggest li small { color: var(--sw-ink-muted); }
+.sw-form .sw-suggest li[aria-selected='true'], .sw-form .sw-suggest li:hover { background: var(--sl-color-accent-low); }
+.sw-form .sw-hint { margin: var(--sw-space-1) 0 0; color: var(--sw-ink-muted); font-size: 0.9em; }
+.sw-form .sw-hint:empty { display: none; }
 .sw-form .sw-forget {
   font: inherit; color: var(--sw-link); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer;
 }

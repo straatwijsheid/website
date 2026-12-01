@@ -4,20 +4,31 @@
 const formUrl = import.meta.env.PUBLIC_FORM_URL;
 const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY;
 const enabled = Boolean(formUrl && sitekey);
+// Where the pickers' name lists live: static files written by the map's build (see docs/map.md in the pipeline repository).
+const lookupUrl = import.meta.env.PUBLIC_LOOKUP_URL || 'https://maps.straatwijsheid.nl/data/lookup/v1';
 ---
 {enabled ? (
   <>
     <noscript>
       <p><strong>The form needs JavaScript.</strong> Without it, use the GitHub route above.</p>
     </noscript>
-    <form class="sw-form" id="sw-form" method="post" data-endpoint={formUrl} novalidate>
+    <form class="sw-form" id="sw-form" method="post" data-endpoint={formUrl} data-lookup={lookupUrl} novalidate>
       <p class="sw-form-note">Fields marked * are required. <strong>Everything you write here becomes a public GitHub issue</strong>,
         including your name if you give one. Only your email address stays private.</p>
 
-      <p><label for="sw-street">Street *</label>
-        <input id="sw-street" name="street" required maxlength="120" autocomplete="off" /></p>
-      <p><label for="sw-gemeente">Gemeente *</label>
-        <input id="sw-gemeente" name="gemeente" required maxlength="80" autocomplete="off" /></p>
+      <!-- Gemeente first, then street. Both stay plain text boxes that can always be sent; the script adds suggestions from the map's lists. -->
+      <div class="sw-field"><label for="sw-gemeente">Gemeente *</label>
+        <div class="sw-combo">
+          <input id="sw-gemeente" name="gemeente" required maxlength="80" autocomplete="off" spellcheck="false" placeholder="Start typing, for example Eindhoven" aria-describedby="sw-gemeente-hint" />
+          <ul id="sw-gemeente-list" class="sw-suggest" hidden></ul>
+        </div>
+        <p id="sw-gemeente-hint" class="sw-hint" role="status"></p></div>
+      <div class="sw-field"><label for="sw-street">Street *</label>
+        <div class="sw-combo">
+          <input id="sw-street" name="street" required maxlength="120" autocomplete="off" spellcheck="false" aria-describedby="sw-street-hint" />
+          <ul id="sw-street-list" class="sw-suggest" hidden></ul>
+        </div>
+        <p id="sw-street-hint" class="sw-hint" role="status"></p></div>
       <p><label for="sw-answer">What is it named after, or what is wrong? *</label>
         <textarea id="sw-answer" name="answer" required maxlength="2000" rows="5"></textarea></p>
       <p><label for="sw-source">Source (a link or a reference)</label>
@@ -50,6 +61,9 @@ const enabled = Boolean(formUrl && sitekey);
     </form>
     <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <script>
+      import { combobox } from '../lib/combobox';
+      import { parseGemeenten, parseStreets, classify, suggest, canonical, clearStreetOnChange } from '../lib/picker.js';
+
       const form = document.getElementById('sw-form') as HTMLFormElement;
       const status = document.getElementById('sw-status')!;
       const messages: Record<string, string> = {
@@ -65,6 +79,100 @@ const enabled = Boolean(formUrl && sitekey);
         status.textContent = text;
         status.focus();
       };
+      // ---- Pickers: gemeente first, then a street of that gemeente. Suggestions only: whatever is typed can always be sent, and if the
+      // lists do not load (offline, blocked, changed shape) the two boxes simply stay plain text. ----
+      type Entry = { id: string; name: string; province: string; historic: boolean; label: string };
+      const gemeenteInput = form.elements.namedItem('gemeente') as HTMLInputElement;
+      const streetInput = form.elements.namedItem('street') as HTMLInputElement;
+      const gemeenteHint = document.getElementById('sw-gemeente-hint')!;
+      const streetHint = document.getElementById('sw-street-hint')!;
+      const LOOKUP = form.dataset.lookup!.replace(/\/$/, '');
+
+      async function getJson(url: string) {
+        const abort = new AbortController();
+        const timer = setTimeout(() => abort.abort(), 8000);
+        try {
+          // no cookies and no Referer: the map site only needs to know which file is wanted
+          const r = await fetch(url, { signal: abort.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+          if (!r.ok) throw new Error(String(r.status));
+          return await r.json();
+        } finally { clearTimeout(timer); }
+      }
+
+      let entries: Entry[] | null = null;                      // null: not loaded (yet, or failed)
+      let gemeentenStarted = false;
+      function loadGemeenten() {
+        if (gemeentenStarted) return;                          // once per page, also after a failure
+        gemeentenStarted = true;
+        getJson(`${LOOKUP}/gemeenten.json`).then((j) => { entries = parseGemeenten(j); }, () => {}).finally(() => { sync(); gemeenteBox.refresh(); });
+      }
+
+      const streetLists = new Map<string, string[] | null>();  // gemeente id -> names; null: failed
+      const streetLoading = new Set<string>();
+      function loadStreets(id: string) {
+        if (streetLists.has(id) || streetLoading.has(id)) return;
+        streetLoading.add(id);
+        getJson(`${LOOKUP}/streets/${id}.json`)
+          .then((j) => { streetLists.set(id, parseStreets(j, id)); }, () => { streetLists.set(id, null); })
+          .finally(() => { streetLoading.delete(id); if (id === current?.id) { sync(); streetBox.refresh(); } });   // a late answer for a gemeente no longer chosen is kept, not shown
+      }
+
+      let current: Entry | null = null;                        // the gemeente the text in the box names, if it names exactly one
+      const names = () => (current ? streetLists.get(current.id) ?? null : null);
+
+      /** Brings the street box in line with the gemeente box: which list it uses, what it says, whether an old choice must go. */
+      function sync() {
+        const found = entries ? classify(gemeenteInput.value, entries) : { kind: 'none' as const };
+        const next = found.kind === 'match' ? found.entry : null;
+        if (next?.id !== current?.id) {
+          if (clearStreetOnChange(current?.id ?? null, next?.id ?? null, streetInput.value, current ? streetLists.get(current.id) ?? null : null)) streetInput.value = '';
+          streetHint.textContent = '';
+          current = next;
+        }
+        if (current) loadStreets(current.id);
+        const list = names();
+        streetInput.placeholder = list ? `Start typing one of ${list.length.toLocaleString('en')} streets` : '';
+      }
+
+      /** After leaving a box: tidy the spelling to the list's, or say (quietly) that the text is not in the list. It is still accepted. */
+      function check() {
+        gemeenteHint.textContent = '';
+        streetHint.textContent = '';
+        if (entries) {
+          const found = classify(gemeenteInput.value, entries);
+          if (found.kind === 'match') gemeenteInput.value = found.entry.label;
+          else if (found.kind === 'ambiguous') gemeenteHint.textContent = 'More than one gemeente has this name. Pick one from the list, or add the province.';
+          else if (found.kind === 'none') gemeenteHint.textContent = 'Not in our list of gemeenten yet. You can still send it.';
+          sync();
+        }
+        const list = names();
+        if (list && streetInput.value.trim()) {
+          const exact = canonical(streetInput.value, list);
+          if (exact) streetInput.value = exact;
+          else if (!list.includes(streetInput.value.trim())) streetHint.textContent = `Not in our list of streets for ${current!.name}. You can still send it; please check the spelling.`;
+        }
+      }
+
+      const gemeenteBox = combobox({
+        input: gemeenteInput,
+        list: document.getElementById('sw-gemeente-list')!,
+        choices: (typed) => (entries ? suggest(entries, typed, 8, (e) => e.label).map((e) => ({ value: e.label, note: e.historic ? '(former gemeente)' : undefined })) : []),
+        onFocus: loadGemeenten,
+        onPick: () => { check(); streetInput.focus(); },     // a picked gemeente: on to the street
+      });
+      const streetBox = combobox({
+        input: streetInput,
+        list: document.getElementById('sw-street-list')!,
+        choices: (typed) => { const list = names(); return list ? suggest(list, typed, 8).map((value) => ({ value })) : []; },
+        onPick: () => check(),
+      });
+      for (const input of [gemeenteInput, streetInput]) {
+        input.addEventListener('input', () => { (input === gemeenteInput ? gemeenteHint : streetHint).textContent = ''; if (input === gemeenteInput) { loadGemeenten(); sync(); } });
+        input.addEventListener('change', check);
+      }
+      /** After form.reset(): nothing chosen, nothing said. */
+      const resetPickers = () => { gemeenteBox.close(); streetBox.close(); gemeenteHint.textContent = ''; streetHint.textContent = ''; sync(); };
+
       // "Remember me": name and email stay in this browser's localStorage, and only if the box is ticked (opt-in).
       // Nothing is written otherwise. localStorage has no expiry of its own, so an old entry is deleted when read.
       const KEY = 'sw-contributor';
@@ -139,6 +247,7 @@ const enabled = Boolean(formUrl && sitekey);
             if (wanted) keep(String(data.name).trim(), String(data.email).trim());
             else drop();
             form.reset();
+            resetPickers();
             fill();
             say(j.url ? `Thank you! Your proposal is public as issue #${j.issue}: ${j.url}` : 'Thank you! Your proposal has been received.', true);
           } else {
