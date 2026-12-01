@@ -72,6 +72,9 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--sw-focus); outl
   border: 0; border-radius: var(--sw-radius-md); padding: var(--sw-space-3) var(--sw-space-6); cursor: pointer;
 }
 .sw-form .sw-submit:disabled { opacity: 0.6; cursor: wait; }
+.sw-form .sw-forget {
+  font: inherit; color: var(--sw-link); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer;
+}
 .sw-status:empty { display: none; }
 .sw-status { padding: var(--sw-space-3); border-radius: var(--sw-radius-md); border: 1px solid var(--sw-line); overflow-wrap: anywhere; }
 .sw-status.ok { border-color: var(--sw-place-base); background: var(--sw-place-tint); color: var(--sw-place-text); }
