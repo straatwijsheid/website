@@ -128,6 +128,8 @@ test('user text cannot ping people or break the quote block', () => {
   const { title, body } = issueFrom({ street: '@alice street', gemeente: 'Z', answer: 'hi @bob\nsecond line', source: '', name: '@carol', email: '' });
   for (const s of [title, body]) assert.ok(!/@(?=\w)/.test(s));
   assert.ok(body.includes('> second line'));
+  // the open issue and its from-form label say where it stands: no status line that goes stale
+  assert.ok(body.startsWith('**Street:** '));
 });
 
 test('the email check accepts ordinary addresses, rejects malformed ones and stays fast on hostile input', () => {
