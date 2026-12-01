@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Straatwijsheid Triage Analysis: priority road">
+  <title>Straatwijsheid Triage Analysis: priority road</title>
+  <rect width="64" height="64" fill="#0b5aa6"/>
+  <path d="M32 2.5 61.5 32 32 61.5 2.5 32Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 7 57 32 32 57 7 32Z" fill="#1b1f2a" stroke="#1b1f2a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 11 53 32 32 53 11 32Z" fill="#ffd21f" stroke="#ffd21f" stroke-width="3" stroke-linejoin="round"/>
+</svg>
