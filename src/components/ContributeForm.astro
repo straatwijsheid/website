@@ -27,6 +27,15 @@ const enabled = Boolean(formUrl && sitekey);
       <p><label for="sw-email">Email, if you would like a reply (kept privately for up to 90 days)</label>
         <input id="sw-email" name="email" type="email" maxlength="254" autocomplete="email" /></p>
 
+      <!-- Shown by the script only when the browser lets us store. The checkbox has no name, so it is never sent. -->
+      <div id="sw-remember-row" hidden>
+        <p class="sw-check"><input id="sw-remember" type="checkbox" aria-describedby="sw-remember-note" />
+          <label for="sw-remember">Remember my name and email on this device (don't use on a shared computer)</label></p>
+        <p id="sw-remember-note" class="sw-form-note">They are saved in this browser when your form is sent, for 12 months after the last time.{' '}
+          <a href="/privacy/#remembering-your-name-and-email">More about this</a>.{' '}
+          <button type="button" id="sw-forget" class="sw-forget" hidden>Forget me</button></p>
+      </div>
+
       <p class="sw-hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></p>
 
       <p class="sw-check"><input id="sw-consent" name="consent" type="checkbox" required />
@@ -56,6 +65,61 @@ const enabled = Boolean(formUrl && sitekey);
         status.textContent = text;
         status.focus();
       };
+      // "Remember me": name and email stay in this browser's localStorage, and only if the box is ticked (opt-in).
+      // Nothing is written otherwise. localStorage has no expiry of its own, so an old entry is deleted when read.
+      const KEY = 'sw-contributor';
+      const KEEP_MS = 365 * 24 * 60 * 60 * 1000;
+      const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+      const remember = document.getElementById('sw-remember') as HTMLInputElement;
+      const forget = document.getElementById('sw-forget') as HTMLButtonElement;
+      type Saved = { name: string; email: string; saved: number };
+
+      // Reading window.localStorage itself throws when the browser blocks storage.
+      const store = (() => { try { return window.localStorage; } catch { return null; } })();
+      const drop = () => {
+        try { store?.removeItem(KEY); } catch { /* nothing we can do */ }
+        forget.hidden = true;
+      };
+      const load = (): Saved | null => {
+        try {
+          const raw = store?.getItem(KEY);
+          if (!raw) return null;
+          const v = JSON.parse(raw);
+          if (typeof v?.name === 'string' && typeof v?.email === 'string' && Date.now() - v.saved < KEEP_MS) return v;
+        } catch { /* unreadable: removed below */ }
+        drop();
+        return null;
+      };
+      const keep = (name: string, email: string) => {
+        if (!name && !email) return drop();
+        try {
+          store?.setItem(KEY, JSON.stringify({ name, email, saved: Date.now() }));
+          forget.hidden = !store;
+        } catch { /* full or blocked: the form still works */ }
+      };
+      const fill = () => {
+        const v = load();
+        if (!v) return;
+        field('name').value = v.name;
+        field('email').value = v.email;
+        remember.checked = true;
+        forget.hidden = false;
+      };
+
+      if (store) {
+        document.getElementById('sw-remember-row')!.hidden = false;
+        fill();
+        // Unticking removes what was saved at once; the fields keep what is typed in them.
+        remember.addEventListener('change', () => { if (!remember.checked) drop(); });
+        forget.addEventListener('click', () => {
+          drop();
+          remember.checked = false;
+          field('name').value = '';
+          field('email').value = '';
+          say('Your name and email were removed from this device.', true);
+        });
+      }
+
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const data = Object.fromEntries(new FormData(form).entries()) as Record<string, unknown>;
@@ -71,7 +135,11 @@ const enabled = Boolean(formUrl && sitekey);
           });
           const j = await r.json().catch(() => ({}));
           if (r.ok && j.ok) {
+            const wanted = remember.checked;
+            if (wanted) keep(String(data.name).trim(), String(data.email).trim());
+            else drop();
             form.reset();
+            fill();
             say(j.url ? `Thank you! Your proposal is public as issue #${j.issue}: ${j.url}` : 'Thank you! Your proposal has been received.', true);
           } else {
             say((messages[j.error] ?? 'Something went wrong on our side. Please try again later, or use the GitHub route.') + (j.codes?.length ? ` (${j.codes.join(', ')})` : ''));

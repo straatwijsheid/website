@@ -3,7 +3,7 @@ title: Privacy
 description: What data Straatwijsheid collects, why, who can see it and how to have it removed.
 ---
 
-*Last updated 29 November 2026.*
+*Last updated 1 December 2026.*
 
 Straatwijsheid is a hobby project and an open dataset. It collects as little as possible.
 
@@ -31,6 +31,18 @@ On GitHub, what you write is public and governed by [GitHub's terms](https://doc
 - To stop floods, Cloudflare briefly counts submissions per IP address (for about a minute). We do not store or log the address.
 - The form service does not log what you write.
 - By contributing you agree your answer may be published under CC-BY 4.0, credited as you wish.
+
+## Remembering your name and email
+
+The form can fill in your name and email for you next time. This is off unless you tick **Remember my name and email on this device**.
+
+- **What is saved:** the name and email you sent, and the date they were saved. Your proposal and your agreement to CC-BY 4.0 are not saved, so you are asked to agree each time.
+- **Where:** in your browser's local storage on this device, for straatwijsheid.nl. It is not a cookie, and saving it sends nothing to me. Your name and email reach me only when you send the form, as described above.
+- **When:** it is saved when a form you send is accepted.
+- **How long:** for 12 months after the last time it was saved. After that it is no longer filled in, and it is deleted the next time you open the form.
+- **Removing it:** untick the box or press **Forget me** to delete it at once, or clear this site's data in your browser. This does not delete anything you have already sent.
+
+Anyone who uses the same browser can see what is saved, so do not tick the box on a shared computer.
 
 ## Your rights
 
