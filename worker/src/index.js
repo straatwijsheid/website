@@ -55,8 +55,6 @@ const quote = (s) => defang(s).split('\n').map((l) => `> ${l}`).join('\n');
 export function issueFrom(v) {
   const title = `[form] ${defang(v.street)}, ${defang(v.gemeente)}`.slice(0, 140);
   const lines = [
-    '*Submitted through the website form. Not yet checked.*',
-    '',
     `**Street:** ${defang(v.street)}`,
     `**Gemeente:** ${defang(v.gemeente)}`,
     '',
