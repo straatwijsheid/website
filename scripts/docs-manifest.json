@@ -1,7 +1,7 @@
 {
   "ref": "main",
   "repos": {
-    "code": { "name": "straatwijsheid", "env": "SW_CODE_DIR" },
+    "code": { "name": "core", "env": "SW_CODE_DIR" },
     "knowledge": { "name": "knowledge", "env": "SW_KNOWLEDGE_DIR" }
   },
   "groups": ["Start here", "Method and data", "The map", "Contribute", "Sources and licences"],
