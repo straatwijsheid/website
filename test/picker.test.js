@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fold, parseGemeenten, parseStreets, classify, suggest, canonical, clearStreetOnChange } from '../src/lib/picker.js';
+import { fold, parseGemeenten, parseStreets, classify, suggest, canonical, clearStreetOnChange, readPrefill } from '../src/lib/picker.js';
 
 const good = { schema: 1, gemeenten: [
   { id: 'gm0772', name: 'Eindhoven', province: 'Noord-Brabant' },
@@ -88,4 +88,26 @@ test('changing gemeente clears a street from the old list, never free text', () 
   assert.equal(clearStreetOnChange('gm0772', 'gm0772', 'Kerkstraat', old), false);          // same gemeente
   assert.equal(clearStreetOnChange(null, 'gm0772', 'Kerkstraat', null), false);            // nothing was chosen before
   assert.equal(clearStreetOnChange('gm0772', 'gm0861', 'Kerkstraat', null), false);        // old list never loaded
+});
+
+test('readPrefill reads the map popup link', () => {
+  assert.deepEqual(readPrefill('?gemeente=gm0772&gemeente_name=Eindhoven&street=%27t%20Staal'), { id: 'gm0772', name: 'Eindhoven', street: "'t Staal" });
+  assert.deepEqual(readPrefill('?gemeente=GM0772&street=Kerkstraat'), { id: 'gm0772', name: '', street: 'Kerkstraat' });
+  assert.deepEqual(readPrefill('?street=A%26B%20%C3%A9'), { id: null, name: '', street: 'A&B é' });         // decoded exactly once
+  assert.deepEqual(readPrefill(''), { id: null, name: '', street: '' });
+  assert.deepEqual(readPrefill('?utm_source=x'), { id: null, name: '', street: '' });
+});
+
+test('readPrefill takes a hand-written name, and ignores ids that are not ids', () => {
+  assert.deepEqual(readPrefill('?gemeente=Eindhoven'), { id: null, name: 'Eindhoven', street: '' });
+  assert.deepEqual(readPrefill('?gemeente=gm07'), { id: null, name: 'gm07', street: '' });
+  assert.deepEqual(readPrefill('?gemeente=../x'), { id: null, name: '../x', street: '' });                   // never used as a path: only a name for the box
+});
+
+test('readPrefill cleans and limits what goes into the boxes', () => {
+  assert.equal(readPrefill('?street=a%00b%0Ac%09d%20%20e').street, 'a b c d e');
+  assert.equal(readPrefill('?street=' + 'x'.repeat(500)).street.length, 120);
+  assert.equal(readPrefill('?gemeente_name=' + 'y'.repeat(500)).name.length, 80);
+  assert.equal(readPrefill('?street=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E').street, '<img src=x onerror=alert(1)>');   // kept as text: the page only ever sets .value
+  assert.equal(readPrefill('?street=%20%20%20').street, '');
 });
