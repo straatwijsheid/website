@@ -127,6 +127,44 @@ const og = svgDoc(W, H, parts.join('\n'), 'Straatwijsheid: what are Dutch street
 fs.writeFileSync('branding/og.svg', og);
 await sharp(Buffer.from(og)).png({ compressionLevel: 9 }).toFile('public/og.png');
 
+// ---- social previews of the repositories (GitHub, 1280 x 640): the same sign, named after the repository ----
+// Uploaded by hand on each repository's settings page (General, Social preview); they are not part of the site.
+const category = [['Person', cat.person.base], ['Place', cat.place.base], ['Thing', light.accent, light['accent-ink']]];
+const plates = (...labels) => labels.map((label) => [label, '#fff', light.brand]);
+const repos = {
+  core: { line: 'The pipeline that grades the evidence and builds the map', chips: plates('OpenStreetMap', 'Wikidata', 'Local knowledge') },
+  website: { line: 'The site, its documentation and the contribution form', chips: category },
+  knowledge: { line: 'Hand-curated knowledge about street names, by gemeente', chips: plates('Corrections', 'Local names', 'Review sheets') },
+};
+fs.mkdirSync('branding/social', { recursive: true });
+for (const [repo, { line, chips }] of Object.entries(repos)) {
+  const W = 1280, H = 640, LEFT = 94;
+  const head = { size: 66, baseline: 150 };
+  const headCap = (fonts.extrabold.capHeight / fonts.extrabold.unitsPerEm) * head.size;
+  const headK = (headCap * 1.3) / 27.2;
+  const body = [
+    `<rect width="${W}" height="${H}" fill="${light.brand}"/>`,
+    `<rect x="30" y="30" width="${W - 60}" height="${H - 60}" rx="28" fill="none" stroke="#fff" stroke-width="7"/>`,
+    `<path transform="translate(${r(LEFT - 10.4 * headK)} ${r(head.baseline - headCap / 2 - 13.6 * headK - 18.9 * headK)}) scale(${r(headK)})" d="M19 44V24M12.5 29.5 19 21l6.5 8.5" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+    text('Straatwijsheid', { size: head.size, x: LEFT + 17.2 * headK + 22, y: head.baseline, fill: '#fff' }).svg,
+    text(repo, { size: 156, x: LEFT - 4, y: 346, fill: '#fff' }).svg,
+    text(line, { weight: 'semibold', size: 42, x: LEFT, y: 434, fill: '#fff' }).svg,
+  ];
+  let x = LEFT;
+  for (const [label, colour, ink = '#fff'] of chips) {
+    const width = text(label, { weight: 'bold', size: 30, fill: ink }).width + 44;
+    body.push(`<rect x="${r(x)}" y="504" width="${r(width)}" height="58" rx="11" fill="${colour}" stroke="#fff" stroke-width="4"/>`,
+      text(label, { weight: 'bold', size: 30, x: x + 22, y: 543, fill: ink }).svg);
+    x += width + 18;
+  }
+  const site = text('straatwijsheid.nl', { weight: 'bold', size: 32, fill: '#fff' });
+  body.push(text('straatwijsheid.nl', { weight: 'bold', size: 32, x: W - LEFT - site.width, y: 544, fill: '#fff' }).svg);
+  if (x > W - LEFT - site.width) throw new Error(`social preview ${repo}: the plates run into the domain`);
+  const svg = svgDoc(W, H, body.join('\n'), `Straatwijsheid ${repo}: ${line}`);
+  fs.writeFileSync(`branding/social/${repo}.svg`, svg);
+  await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(`branding/social/${repo}.png`);
+}
+
 // Avatars of the organisation and its GitHub Apps (scripts/app-avatars.mjs): SVG sources and 500 px PNGs to upload on GitHub, outside the site.
 fs.mkdirSync('branding/logo/apps', { recursive: true });
 fs.mkdirSync('branding/apps', { recursive: true });
@@ -135,4 +173,4 @@ for (const [name, svg] of Object.entries(avatars)) {
   fs.writeFileSync(`branding/apps/${name}.png`, await png(svg, 500));
 }
 
-console.log('wrote', Object.keys(out).length, 'logo files, the icon set, the web manifest, og.png and', Object.keys(avatars).length, 'avatars');
+console.log('wrote', Object.keys(out).length, 'logo files, the icon set, the web manifest, og.png and', Object.keys(avatars).length, 'avatars and', Object.keys(repos).length, 'social previews');
