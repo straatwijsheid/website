@@ -11,7 +11,7 @@
     { "repo": "code", "path": "docs/pipeline.md", "slug": "pipeline", "title": "Pipeline guide", "group": "Method and data", "order": 2, "description": "The stages from OpenStreetMap to the map, and the commands that run them." },
     { "repo": "code", "path": "docs/data-dictionary.md", "slug": "data-dictionary", "title": "Data dictionary", "group": "Method and data", "order": 3, "description": "Every field in the published data." },
     { "repo": "code", "path": "docs/limitations.md", "slug": "limitations", "title": "Known limitations", "group": "Method and data", "order": 4, "description": "What the data does not tell you." },
-    { "repo": "code", "path": "docs/map.md", "slug": "map-guide", "title": "Map guide", "group": "The map", "order": 1, "description": "What you see on the map, the panel and search, and the data files." },
+    { "repo": "code", "path": "docs/map.md", "slug": "map-guide", "title": "Map guide", "group": "The map", "order": 1, "description": "What you see on the map, the card and search, and the tiles and data files." },
     { "repo": "code", "path": "docs/publishing.md", "slug": "publishing", "title": "Publishing the map", "group": "The map", "order": 2, "description": "How the map is packaged and deployed." },
     { "repo": "code", "path": "CONTRIBUTING.md", "slug": "contributing", "title": "Contributing", "group": "Contribute", "order": 1, "description": "How to contribute to the code and the data." },
     { "repo": "knowledge", "path": "REVIEWING.md", "slug": "reviewing", "title": "Filling in a review sheet", "group": "Contribute", "order": 2, "description": "How to answer a gemeente's review sheet. In Dutch and English." },
