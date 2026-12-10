@@ -3,7 +3,7 @@ title: Privacy
 description: What data Straatwijsheid collects, why, who can see it and how to have it removed.
 ---
 
-*Last updated 1 December 2026 (form suggestions).*
+*Last updated 10 December 2026 (the map's files).*
 
 Straatwijsheid is a hobby project and an open dataset. It collects as little as possible.
 
@@ -17,7 +17,7 @@ The site is hosted on GitHub Pages. GitHub receives your IP address when you loa
 
 I measure visits with [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/). It sets no cookies and does not track you across sites or build a profile of you. I see page views, referring sites, countries, browsers and page-speed figures in aggregate. Your IP address is not stored in the statistics I see.
 
-The map is loaded in a frame from `maps.straatwijsheid.nl`. It fetches map tiles from OpenStreetMap-based servers, which receive your IP address and the area you are viewing.
+The map is loaded in a frame from `maps.straatwijsheid.nl`, which is also hosted on GitHub Pages. Its streets, search lists, scripts and fonts all come from that one site; it loads no scripts from other services except the visit counter above. The background map comes from OpenStreetMap's tile servers, which receive your IP address and the area you are viewing. The map keeps your view in the address bar (`#zoom/lat/lon`) and nothing in your browser's storage.
 
 The site uses no advertising and no social-media trackers. Your light or dark preference is kept in your browser only.
 
