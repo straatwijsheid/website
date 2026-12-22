@@ -173,4 +173,11 @@ for (const [name, svg] of Object.entries(avatars)) {
   fs.writeFileSync(`branding/apps/${name}.png`, await png(svg, 500));
 }
 
-console.log('wrote', Object.keys(out).length, 'logo files, the icon set, the web manifest, og.png and', Object.keys(avatars).length, 'avatars and', Object.keys(repos).length, 'social previews');
+// ---- profile picture for Bluesky and Instagram (both crop to a circle): the organisation's mark, drawn smaller ----
+// At 0.86 the border's corners stay inside the circle. Uploaded by hand; not part of the site.
+const profileMark = inner('branding/logo/apps/organisation.svg').replace(/<rect width="64" height="64"[^>]*\/>/, '');
+const profile = svgDoc(64, 64, `  <rect width="64" height="64" fill="${light.brand}"/>\n  <g transform="translate(32 32) scale(0.86) translate(-32 -32)">${profileMark}</g>`);
+fs.writeFileSync('branding/social/profile.svg', profile);
+fs.writeFileSync('branding/social/profile.png', await png(profile, 1080));
+
+console.log('wrote', Object.keys(out).length, 'logo files, the icon set, the web manifest, og.png and', Object.keys(avatars).length, 'avatars and', Object.keys(repos).length, 'social previews, and the profile picture');
