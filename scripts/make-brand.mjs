@@ -173,4 +173,78 @@ for (const [name, svg] of Object.entries(avatars)) {
   fs.writeFileSync(`branding/apps/${name}.png`, await png(svg, 500));
 }
 
-console.log('wrote', Object.keys(out).length, 'logo files, the icon set, the web manifest, og.png and', Object.keys(avatars).length, 'avatars and', Object.keys(repos).length, 'social previews');
+// ---- profile picture for Bluesky and Instagram (both crop to a circle): the organisation's mark, drawn smaller ----
+// At 0.86 the border's corners stay inside the circle. Uploaded by hand; not part of the site.
+const profileMark = inner('branding/logo/apps/organisation.svg').replace(/<rect width="64" height="64"[^>]*\/>/, '');
+const profile = svgDoc(64, 64, `  <rect width="64" height="64" fill="${light.brand}"/>\n  <g transform="translate(32 32) scale(0.86) translate(-32 -32)">${profileMark}</g>`);
+fs.writeFileSync('branding/social/profile.svg', profile);
+fs.writeFileSync('branding/social/profile.png', await png(profile, 1080));
+
+// ---- profile banner for Bluesky (3000 x 1000): coloured streets from the map, with the sign ----
+// The streets are in branding/social/banner-streets.json (scripts/banner-data.mjs). Uploaded by hand.
+{
+  const W = 3000, H = 1000;
+  const map = JSON.parse(fs.readFileSync('branding/social/banner-streets.json', 'utf8'));
+  const s = W / map.width;
+  const colours = { person: cat.person.base, place: cat.place.base, thing: cat.thing.base, mixed: '#9333ea' };
+  const lines = map.lines.map(([name, category, pts]) => ({ name, category, pts: pts.map(([x, y]) => [x * s, y * s]) }));
+  const path = (list) => list.map((l) => 'M' + l.pts.map(([x, y]) => `${r(x)} ${r(y)}`).join('L')).join('');
+  const stroke = (list, colour, width) => `<path d="${path(list)}" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const body = [`<rect width="${W}" height="${H}" fill="${light.paper}"/>`, stroke(lines.filter((l) => !colours[l.category]), '#d6d3ca', 7)];
+  for (const [category, colour] of Object.entries(colours)) body.push(stroke(lines.filter((l) => l.category === category), colour, 11));
+
+  // Street names, on the longest straight stretches first, clear of the sign and of where the profile picture sits (lower left).
+  const straight = [];
+  for (const { name, category, pts } of lines) {
+    if (!colours[category]) continue;
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = pts.length - 1; j > i; j--) {
+        const a = pts[i], b = pts[j], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const bend = Math.max(0, ...pts.slice(i + 1, j).map((p) => Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / length));
+        if (bend < 5) { straight.push({ name, a, b, length }); break; }
+      }
+    }
+  }
+  straight.sort((x, y) => y.length - x.length);
+  const named = new Set(), placed = [];
+  for (const { name, a: from, b: to, length } of straight) {
+    if (named.has(name)) continue;
+    const width = text(name, { weight: 'bold', size: 30, fill: light.ink }).width;
+    if (width > length - 10) continue;
+    const [a, b] = to[0] < from[0] ? [to, from] : [from, to];
+    const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+    if (x < width / 2 + 30 || x > W - width / 2 - 30 || y < 60 || y > H - 60) continue;
+    if ((x > 1640 && y < 600) || (x < 800 && y > 600)) continue;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 230)) continue;
+    named.add(name); placed.push([x, y]);
+    const label = text(name, { weight: 'bold', size: 30, x: -width / 2, y: -14, fill: light.ink }).svg;
+    const halo = label.replace(`fill="${light.ink}"`, `fill="none" stroke="${light.paper}" stroke-width="9" stroke-linejoin="round"`);
+    body.push(`<g transform="translate(${r(x)} ${r(y)}) rotate(${r((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI)})">${halo}${label}</g>`);
+    if (placed.length >= 14) break;
+  }
+
+  // The sign: name, question and the colour key.
+  const k = 104 / 27.2;
+  const sign = [`<rect width="1240" height="470" rx="34" fill="${light.brand}"/>`,
+    '<rect x="18" y="18" width="1204" height="434" rx="22" fill="none" stroke="#fff" stroke-width="7"/>',
+    `<path transform="translate(${r(78 - 10.4 * k)} ${r(98 - 18.9 * k)}) scale(${r(k)})" d="M19 44V24M12.5 29.5 19 21l6.5 8.5" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+    text('Straatwijsheid', { size: 124, x: 184, y: 192, fill: '#fff' }).svg,
+    text('What are Dutch streets named after?', { weight: 'semibold', size: 50, x: 80, y: 286, fill: '#fff' }).svg];
+  let x = 80;
+  for (const [label, colour] of [['Person', colours.person], ['Place', colours.place], ['Thing', colours.thing]]) {
+    const width = text(label, { weight: 'bold', size: 40, fill: '#fff' }).width + 56;
+    sign.push(`<rect x="${r(x)}" y="336" width="${r(width)}" height="76" rx="14" fill="${colour}" stroke="#fff" stroke-width="5"/>`,
+      text(label, { weight: 'bold', size: 40, x: x + 28, y: 388, fill: '#fff' }).svg);
+    x += width + 24;
+  }
+  body.push(`<g transform="translate(1700 80) scale(0.98)">${sign.join('')}</g>`);
+
+  const credit = 'Map data © OpenStreetMap contributors';
+  const creditWidth = text(credit, { weight: 'semibold', size: 24, fill: light.ink }).width;
+  body.push(`<rect x="${r(W - creditWidth - 36)}" y="${H - 44}" width="${r(creditWidth + 36)}" height="44" fill="${light.paper}" opacity="0.85"/>`,
+    text(credit, { weight: 'semibold', size: 24, x: W - creditWidth - 18, y: H - 14, fill: light.ink }).svg);
+  await sharp(Buffer.from(svgDoc(W, H, body.join('\n'), 'Straatwijsheid: what are Dutch streets named after?')))
+    .png({ compressionLevel: 9 }).toFile('branding/social/banner.png');
+}
+
+console.log('wrote', Object.keys(out).length, 'logo files, the icon set, the web manifest, og.png and', Object.keys(avatars).length, 'avatars and', Object.keys(repos).length, 'social previews, the profile picture and the banner');
