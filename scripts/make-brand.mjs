@@ -179,6 +179,8 @@ const profileMark = inner('branding/logo/apps/organisation.svg').replace(/<rect 
 const profile = svgDoc(64, 64, `  <rect width="64" height="64" fill="${light.brand}"/>\n  <g transform="translate(32 32) scale(0.86) translate(-32 -32)">${profileMark}</g>`);
 fs.writeFileSync('branding/social/profile.svg', profile);
 fs.writeFileSync('branding/social/profile.png', await png(profile, 1080));
+// The same as a JPEG with no alpha channel, for Instagram.
+await sharp(await png(profile, 1080)).flatten({ background: light.brand }).jpeg({ quality: 95, chromaSubsampling: '4:4:4' }).toFile('branding/social/profile.jpg');
 
 // ---- profile banner for Bluesky (3000 x 1000): coloured streets from the map, with the sign ----
 // The streets are in branding/social/banner-streets.json (scripts/banner-data.mjs). Uploaded by hand.

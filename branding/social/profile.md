@@ -1,6 +1,6 @@
 # Social profiles
 
-Images: `profile.png` (picture, Bluesky and Instagram) and `banner.png` (Bluesky header; Instagram has none).
+Images: `profile.png` (picture, Bluesky), `profile.jpg` (the same, for Instagram) and `banner.png` (Bluesky header; Instagram has none).
 
 ## Name
 
@@ -9,7 +9,7 @@ Images: `profile.png` (picture, Bluesky and Instagram) and `banner.png` (Bluesky
 | Bluesky display name | Straatwijsheid |
 | Bluesky handle | @straatwijsheid.nl |
 | Instagram name | Straatwijsheid · straatnamen |
-| Instagram username | straatwijsheid |
+| Instagram username | straatwijsheid_nl |
 
 ## Bio, Bluesky (up to 256 characters)
 
