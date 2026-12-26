@@ -23,6 +23,7 @@ const jsonLd = {
   '@type': 'WebSite',
   name: 'Straatwijsheid',
   url: SITE + '/',
+  sameAs: ['https://bsky.app/profile/straatwijsheid.nl', 'https://www.instagram.com/straatwijsheid_nl/', 'https://github.com/straatwijsheid'],
   description: 'What are Dutch streets named after? A person, a place or a thing: an open map and dataset.',
   inLanguage: 'en',
   license: 'https://creativecommons.org/licenses/by/4.0/',
@@ -58,6 +59,8 @@ export default defineConfig({
       ],
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/straatwijsheid' },
+        { icon: 'blueSky', label: 'Bluesky', href: 'https://bsky.app/profile/straatwijsheid.nl' },
+        { icon: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/straatwijsheid_nl/' },
       ],
       customCss: [
         './branding/fonts.css',
