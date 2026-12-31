@@ -1,0 +1,147 @@
+---
+// One level of the statistics: the Netherlands, a province or a gemeente.
+import TierBar from './TierBar.astro';
+import { GROUPS, TIERS, WAY_CLASSES, num, overall, pct, summary } from '../lib/stats.js';
+import '../styles/stats.css';
+
+const { node, generated } = Astro.props;
+const total = summary(overall(node.tiers));
+const rows = [['All', total], ...WAY_CLASSES.map(([w, label]) => [label, summary(node.tiers[w])])];
+const date = new Date(generated).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' });
+
+const child = (c) => ({ ...c, s: summary(overall(c.tiers)) });
+const ranked = (list) => list.map(child).sort((a, b) => b.s.identified - a.s.identified || a.name.localeCompare(b.name, 'nl'));
+const lists = node.level === 'country'
+  ? [['Provinces', 'Province', ranked(node.children), false], ['Gemeenten', 'Gemeente', ranked(node.children.flatMap((p) => p.children)), true]]
+  : node.level === 'province' ? [['Gemeenten', 'Gemeente', ranked(node.children), false]] : [];
+const columns = [['identified', 'Identified'], ['sourced', 'Sourced'], ['kind', 'Kind known'], ['streets', 'Streets']];
+---
+<p class="sw-date">Counts from the map built on {date}.</p>
+
+<dl class="sw-figures not-content">
+  <div class="sw-figure-main"><dt>Identified</dt><dd>{pct(total.identified)}</dd></div>
+  <div><dt>Sourced (tier 1)</dt><dd>{pct(total.sourced)}</dd></div>
+  <div><dt>Kind known only</dt><dd>{pct(total.kind)}</dd></div>
+  <div><dt>Streets</dt><dd>{num(total.n)}</dd></div>
+</dl>
+
+<div class="not-content">
+  <TierBar shares={total.shares} />
+  <div class="sw-legend">
+    {GROUPS.map(([group, tiers]) => (
+      <div>
+        <p class="sw-legend-group">{group}</p>
+        <ul>
+          {tiers.map((i) => (
+            <li><span class={`sw-swatch sw-tier-${i + 1}`} aria-hidden="true"></span> Tier {i + 1}: {TIERS[i].replace('Identified, ', '')}, <strong>{pct(total.shares[i])}</strong></li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+</div>
+
+{node.level === 'gemeente' && (
+  <p>
+    <a href={`https://maps.straatwijsheid.nl/?g=${node.id}`}>See {node.name} on the map</a> ·{' '}
+    <a href={`/meedoen/?gemeente=${node.id}&gemeente_name=${encodeURIComponent(node.name)}#sw-form`}>Help name a street in {node.name}</a>
+  </p>
+)}
+
+<h2 id="way-classes">By kind of way</h2>
+<div class="sw-scroll" role="region" aria-label="Tiers by kind of way" tabindex="0">
+  <table class="sw-table">
+    <thead>
+      <tr><th scope="col">Kind of way</th><th scope="col">Streets</th>{TIERS.map((t, i) => <th scope="col" title={t}>Tier {i + 1}</th>)}<th scope="col">Identified</th></tr>
+    </thead>
+    <tbody>
+      {rows.map(([label, s]) => (
+        <tr>
+          <th scope="row">{label}<TierBar shares={s.shares} small /></th>
+          <td>{num(s.n)}</td>
+          {s.counts.map((c, i) => <td>{s.n ? pct(s.shares[i]) : '–'}<small>{num(c)}</small></td>)}
+          <td><strong>{s.n ? pct(s.identified) : '–'}</strong></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+{lists.map(([title, label, items, showProvince]) => (
+  <section>
+    <h2 id={title.toLowerCase()}>{title}</h2>
+    {items.length > 20 && (
+      <p class="sw-filter" hidden><label>Find a gemeente <input type="search" autocomplete="off" /></label> <span role="status"></span></p>
+    )}
+    <div class="sw-scroll" role="region" aria-label={title} tabindex="0">
+      <table class="sw-table sw-sortable">
+        <thead>
+          <tr>
+            <th scope="col" data-key="name">{label}</th>
+            {columns.map(([key, head]) => <th scope="col" data-key={key} aria-sort={key === 'identified' ? 'descending' : undefined}>{head}</th>)}
+            {showProvince && <th scope="col" data-key="province">Province</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((c) => (
+            <tr data-name={c.name} data-province={c.province} data-streets={c.s.n} data-identified={c.s.identified} data-sourced={c.s.sourced} data-kind={c.s.kind}>
+              <th scope="row"><a href={`/stats/${c.path}/`}>{c.name}</a><TierBar shares={c.s.shares} small /></th>
+              <td><strong>{pct(c.s.identified)}</strong></td><td>{pct(c.s.sourced)}</td><td>{pct(c.s.kind)}</td><td>{num(c.s.n)}</td>
+              {showProvince && <td>{c.province}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+))}
+
+<h2 id="what-the-figures-mean">What the figures mean</h2>
+<p><strong>Identified</strong> means we know what a street is named after (tier 1 and 2); <strong>sourced</strong> is the part of it backed by an outside
+source such as Wikidata, OpenStreetMap or a web page. <strong>Kind known only</strong> (tier 3 and 4) means we know what sort of thing it is, such as a
+bird or a person, but not which one. The tiers measure how much evidence an answer has, not whether it is right:
+see <a href="/docs/limitations/">known limitations</a>.</p>
+
+<script>
+  // Sorting and filtering for the lists. Without JavaScript they stay ranked by share identified.
+  for (const table of document.querySelectorAll<HTMLTableElement>('.sw-sortable')) {
+    const body = table.tBodies[0];
+    const rows = [...body.rows];
+    const heads = [...table.tHead!.rows[0].cells];
+    for (const th of heads) {
+      const key = th.dataset.key!;
+      const text = key === 'name' || key === 'province';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = th.textContent;
+      th.replaceChildren(button);
+      button.addEventListener('click', () => {
+        const was = th.getAttribute('aria-sort');
+        const up = was ? was === 'descending' : text;          // first click: names from A, figures from the highest
+        heads.forEach((h) => h.removeAttribute('aria-sort'));
+        th.setAttribute('aria-sort', up ? 'ascending' : 'descending');
+        const sorted = [...rows].sort((a, b) => {
+          const x = a.dataset[key]!, y = b.dataset[key]!;
+          const d = text ? x.localeCompare(y, 'nl') : Number(x) - Number(y);
+          return (up ? d : -d) || a.dataset.name!.localeCompare(b.dataset.name!, 'nl');
+        });
+        body.append(...sorted);
+      });
+    }
+    const filter = table.closest('section')!.querySelector<HTMLElement>('.sw-filter');
+    if (filter) {
+      filter.hidden = false;
+      const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+      const input = filter.querySelector('input')!;
+      input.addEventListener('input', () => {
+        const q = fold(input.value.trim());
+        let shown = 0;
+        for (const row of rows) {
+          row.hidden = !fold(row.dataset.name!).includes(q);
+          if (!row.hidden) shown++;
+        }
+        filter.querySelector('[role=status]')!.textContent = q ? `${shown} of ${rows.length} shown` : '';
+      });
+    }
+  }
+</script>

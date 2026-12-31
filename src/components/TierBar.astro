@@ -1,0 +1,8 @@
+---
+// One stacked bar of the five evidence tiers. Decorative: the numbers are always in text beside it (a legend or a table row).
+import { TIERS, pct } from '../lib/stats.js';
+const { shares, small = false } = Astro.props;
+---
+<div class:list={['sw-bar', { 'sw-bar-small': small }]} aria-hidden="true">
+  {shares.map((s, i) => s > 0 && <span class={`sw-tier sw-tier-${i + 1}`} style={`flex-grow:${s}`} title={`${TIERS[i]}: ${pct(s)}`} />)}
+</div>

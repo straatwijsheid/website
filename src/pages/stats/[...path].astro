@@ -1,0 +1,29 @@
+---
+// /stats/, /stats/<province>/ and /stats/<province>/<gemeente>/, generated from the counts file of the published map (src/lib/stats.js).
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import StatsView from '../../components/StatsView.astro';
+import { load, tree } from '../../lib/stats.js';
+
+export async function getStaticPaths() {
+  const data = await load();
+  if (!data) return [{ params: { path: undefined }, props: {} }];       // the published map has no counts yet: one page that says so
+  const country = tree(data);
+  const nodes = [country, ...country.children.flatMap((p) => [p, ...p.children])];
+  return nodes.map((node) => ({
+    params: { path: node.path || undefined },
+    props: { node, generated: data.generated_at, parent: node.level === 'gemeente' ? country.children.find((p) => p.name === node.province) : undefined },
+  }));
+}
+
+const { node, generated, parent } = Astro.props;
+const title = !node || node.level === 'country' ? 'Statistics' : `Statistics: ${node.name}`;
+const where = node?.level === 'country' || !node ? 'the Netherlands' : node.name;
+---
+<StarlightPage frontmatter={{ title, description: `How many street names in ${where} are identified: per evidence tier and kind of way.`, tableOfContents: false }}>
+  {node && node.level !== 'country' && (
+    <nav aria-label="Breadcrumb" class="sw-crumbs">
+      <a href="/stats/">The Netherlands</a> › {parent ? <><a href={`/stats/${parent.path}/`}>{parent.name}</a> › </> : null}<span aria-current="page">{node.name}</span>
+    </nav>
+  )}
+  {node ? <StatsView node={node} generated={generated} /> : <p>The figures will appear here after the next release of the map.</p>}
+</StarlightPage>

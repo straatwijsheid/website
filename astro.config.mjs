@@ -69,6 +69,7 @@ export default defineConfig({
       ],
       sidebar: [
         { label: 'Map', slug: 'map' },
+        { label: 'Statistics', link: '/stats/' },
         { label: 'Take part', slug: 'meedoen' },
         { label: 'Documentation', items: docGroups },
         { label: 'Privacy', slug: 'privacy' },
