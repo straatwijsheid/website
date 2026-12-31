@@ -1,0 +1,38 @@
+/* The statistics pages. Tiers 1-4 are one blue ramp (dark is more evidence), tier 5 is an empty outline; stripes and dots tell
+   neighbouring tiers apart without colour. Ramps checked with an ordinal-palette validator against --sw-paper, light and dark. */
+:root { --sw-st-1: #172d6e; --sw-st-2: #2f56b8; --sw-st-3: #5f85d2; --sw-st-4: #93ace0; }
+:root[data-theme='dark'] { --sw-st-1: #c4dafc; --sw-st-2: #8fb4ee; --sw-st-3: #628dd2; --sw-st-4: #4a6cab; }
+
+.sw-tier-1 { background: var(--sw-st-1); }
+.sw-tier-2 { background: repeating-linear-gradient(45deg, var(--sw-st-2) 0 4px, var(--sw-paper) 4px 5px); }
+.sw-tier-3 { background: var(--sw-st-3); }
+.sw-tier-4 { background: radial-gradient(circle, var(--sw-paper) 1px, transparent 1.6px) 0 0 / 6px 6px var(--sw-st-4); }
+.sw-tier-5 { background: var(--sw-surface); box-shadow: inset 0 0 0 1px var(--sw-ink-muted); }
+
+.sw-bar { display: flex; gap: 2px; height: 1.5rem; margin-block: var(--sw-space-3); }
+.sw-bar > span { flex-basis: 0; min-width: 2px; }
+.sw-bar-small { height: 0.5rem; margin-block: var(--sw-space-1) 0; }
+.sw-swatch { display: inline-block; width: 0.9rem; height: 0.9rem; vertical-align: -0.1rem; }
+
+.sw-figures { display: flex; flex-wrap: wrap; gap: var(--sw-space-4) var(--sw-space-8); align-items: flex-end; }
+.sw-figures > div { margin: 0; }
+.sw-figures dt { color: var(--sw-ink-muted); font-size: var(--sl-text-sm); }
+.sw-figures dd { margin: 0; font-size: var(--sl-text-2xl); font-weight: 700; line-height: 1.2; }
+.sw-figures .sw-figure-main dd { font-size: var(--sl-text-5xl); }
+
+.sw-legend { display: flex; flex-wrap: wrap; gap: var(--sw-space-3) var(--sw-space-8); font-size: var(--sl-text-sm); }
+.sw-legend ul { list-style: none; margin: 0; padding: 0; }
+.sw-legend-group { margin: 0; font-weight: 700; }
+.sw-date, .sw-crumbs { color: var(--sw-ink-muted); font-size: var(--sl-text-sm); }
+
+.sw-scroll { overflow-x: auto; }
+.sl-markdown-content .sw-table { display: table; width: 100%; font-size: var(--sl-text-sm); font-variant-numeric: tabular-nums; }
+.sl-markdown-content .sw-table :is(th, td) { padding: var(--sw-space-2); text-align: end; vertical-align: top; }
+.sl-markdown-content .sw-table th:first-child { text-align: start; min-width: 11rem; }
+@media (max-width: 30rem) { .sl-markdown-content .sw-table th:first-child { min-width: 8rem; } }
+.sw-table td small { display: block; color: var(--sw-ink-muted); }
+.sw-table thead button { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.sw-table thead button::after { content: ' ↕'; color: var(--sw-ink-muted); }
+.sw-table [aria-sort='ascending'] button::after { content: ' ▲'; }
+.sw-table [aria-sort='descending'] button::after { content: ' ▼'; }
+.sw-filter input { font: inherit; padding: var(--sw-space-1) var(--sw-space-2); color: var(--sw-ink); background: var(--sw-surface); border: 1px solid var(--sw-line); border-radius: var(--sw-radius-sm); }
