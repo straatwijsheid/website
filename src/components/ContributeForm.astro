@@ -1,79 +1,77 @@
 ---
+import { FORM_TEXT } from '../lib/form-text.js';
 // The contribution form. It posts to the Cloudflare Worker in worker/. It is only rendered when the site is built with
 // PUBLIC_FORM_URL (the Worker's /submit address) and PUBLIC_TURNSTILE_SITEKEY; otherwise visitors see the GitHub route only.
 const formUrl = import.meta.env.PUBLIC_FORM_URL;
 const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY;
 const enabled = Boolean(formUrl && sitekey);
+const lang = Astro.locals.starlightRoute.locale === 'nl' ? 'nl' : 'en';
+const t = FORM_TEXT[lang];
 // Where the pickers' name lists live: static files written by the map's build (see docs/map.md in the pipeline repository).
 const lookupUrl = import.meta.env.PUBLIC_LOOKUP_URL || 'https://maps.straatwijsheid.nl/data/lookup/v1';
 ---
 {enabled ? (
   <>
     <noscript>
-      <p><strong>The form needs JavaScript.</strong> Without it, use the GitHub route above.</p>
+      <p><strong>{t.noscript[0]}</strong> {t.noscript[1]}</p>
     </noscript>
     <form class="sw-form" id="sw-form" method="post" data-endpoint={formUrl} data-lookup={lookupUrl} novalidate>
-      <p class="sw-form-note">Fields marked * are required. <strong>Everything you write here becomes a public GitHub issue</strong>,
-        including your name if you give one. Only your email address stays private.</p>
+      <p class="sw-form-note">{t.required} <strong>{t.public}</strong>{t.publicRest}</p>
 
       <!-- Gemeente first, then street. Both stay plain text boxes that can always be sent; the script adds suggestions from the map's lists. -->
       <div class="sw-field"><label for="sw-gemeente">Gemeente *</label>
         <div class="sw-combo">
-          <input id="sw-gemeente" name="gemeente" required maxlength="80" autocomplete="off" spellcheck="false" placeholder="Start typing, for example Eindhoven" aria-describedby="sw-gemeente-hint" />
+          <input id="sw-gemeente" name="gemeente" required maxlength="80" autocomplete="off" spellcheck="false" placeholder={t.example} aria-describedby="sw-gemeente-hint" />
           <ul id="sw-gemeente-list" class="sw-suggest" hidden></ul>
         </div>
         <p id="sw-gemeente-hint" class="sw-hint" role="status"></p></div>
-      <div class="sw-field"><label for="sw-street">Street *</label>
+      <div class="sw-field"><label for="sw-street">{t.street}</label>
         <div class="sw-combo">
           <input id="sw-street" name="street" required maxlength="120" autocomplete="off" spellcheck="false" aria-describedby="sw-street-hint" />
           <ul id="sw-street-list" class="sw-suggest" hidden></ul>
         </div>
         <p id="sw-street-hint" class="sw-hint" role="status"></p></div>
-      <p><label for="sw-answer">What is it named after, or what is wrong? *</label>
+      <p><label for="sw-answer">{t.answer}</label>
         <textarea id="sw-answer" name="answer" required maxlength="2000" rows="5"></textarea></p>
-      <p><label for="sw-source">Source (a link or a reference)</label>
+      <p><label for="sw-source">{t.source}</label>
         <input id="sw-source" name="source" maxlength="500" /></p>
-      <p><label for="sw-name">Name, if you want to be credited (public)</label>
+      <p><label for="sw-name">{t.name}</label>
         <input id="sw-name" name="name" maxlength="80" autocomplete="name" /></p>
-      <p><label for="sw-email">Email, if you would like a reply (kept privately for up to 90 days)</label>
+      <p><label for="sw-email">{t.email}</label>
         <input id="sw-email" name="email" type="email" maxlength="254" autocomplete="email" /></p>
 
       <!-- Shown by the script only when the browser lets us store. The checkbox has no name, so it is never sent. -->
       <div id="sw-remember-row" hidden>
         <p class="sw-check"><input id="sw-remember" type="checkbox" aria-describedby="sw-remember-note" />
-          <label for="sw-remember">Remember my name and email on this device (don't use on a shared computer)</label></p>
-        <p id="sw-remember-note" class="sw-form-note">They are saved in this browser when your form is sent, for 12 months after the last time.{' '}
-          <a href="/privacy/#remembering-your-name-and-email">More about this</a>.{' '}
-          <button type="button" id="sw-forget" class="sw-forget" hidden>Forget me</button></p>
+          <label for="sw-remember">{t.remember}</label></p>
+        <p id="sw-remember-note" class="sw-form-note">{t.rememberNote}{' '}
+          <a href={t.rememberLink[0]}>{t.rememberLink[1]}</a>.{' '}
+          <button type="button" id="sw-forget" class="sw-forget" hidden>{t.forget}</button></p>
       </div>
 
-      <p class="sw-hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></p>
+      <p class="sw-hp" aria-hidden="true"><label>{t.honeypot} <input name="website" tabindex="-1" autocomplete="off" /></label></p>
 
       <p class="sw-check"><input id="sw-consent" name="consent" type="checkbox" required />
-        <label for="sw-consent">I agree my answer may be published under{' '}
-          <a href="https://creativecommons.org/licenses/by/4.0/">CC-BY 4.0</a>, credited as I wish. *</label></p>
+        <label for="sw-consent">{t.consent[0]}{' '}
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC-BY 4.0</a>{t.consent[1]}</label></p>
 
-      <div class="cf-turnstile" data-sitekey={sitekey}></div>
+      <div class="cf-turnstile" data-sitekey={sitekey} data-language={lang}></div>
 
-      <p><button type="submit" class="sw-submit">Send</button></p>
-      <p class="sw-form-note">See the <a href="/privacy/">privacy page</a> for what is stored.</p>
+      <p><button type="submit" class="sw-submit">{t.send}</button></p>
+      <p class="sw-form-note">{t.see[0]} <a href={t.see[1]}>{t.see[2]}</a> {t.see[3]}</p>
       <p id="sw-status" class="sw-status" role="status" aria-live="polite" tabindex="-1"></p>
     </form>
     <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <script>
       import { combobox } from '../lib/combobox';
+      import { FORM_TEXT } from '../lib/form-text.js';
       import { parseGemeenten, parseStreets, classify, suggest, canonical, clearStreetOnChange, readPrefill } from '../lib/picker.js';
 
       const form = document.getElementById('sw-form') as HTMLFormElement;
       const status = document.getElementById('sw-status')!;
-      const messages: Record<string, string> = {
-        required: 'Please fill in the fields marked *.',
-        too_long: 'One of the fields is too long.',
-        email: 'That email address does not look right.',
-        consent: 'Please tick the box to agree to publication under CC-BY 4.0.',
-        turnstile: 'The spam check failed. Please try again.',
-        rate_limited: 'Too many submissions. Please try again later.',
-      };
+      const lang = document.documentElement.lang === 'nl' ? 'nl' : 'en';
+      const t = FORM_TEXT[lang];
+      const messages: Record<string, string> = t.messages;
       const say = (text: string, ok = false) => {
         status.className = 'sw-status ' + (ok ? 'ok' : 'err');
         status.textContent = text;
@@ -134,7 +132,7 @@ const lookupUrl = import.meta.env.PUBLIC_LOOKUP_URL || 'https://maps.straatwijsh
         }
         if (current) loadStreets(current.id);
         const list = names();
-        streetInput.placeholder = list ? `Start typing one of ${list.length.toLocaleString('en')} streets` : '';
+        streetInput.placeholder = list ? t.streets.replace('{n}', list.length.toLocaleString(lang)) : '';
       }
 
       /** After leaving a box: tidy the spelling to the list's, or say (quietly) that the text is not in the list. It is still accepted. */
@@ -144,22 +142,22 @@ const lookupUrl = import.meta.env.PUBLIC_LOOKUP_URL || 'https://maps.straatwijsh
         if (entries) {
           const found = classify(gemeenteInput.value, entries);
           if (found.kind === 'match') gemeenteInput.value = found.entry.label;
-          else if (found.kind === 'ambiguous') gemeenteHint.textContent = 'More than one gemeente has this name. Pick one from the list, or add the province.';
-          else if (found.kind === 'none') gemeenteHint.textContent = 'Not in our list of gemeenten yet. You can still send it.';
+          else if (found.kind === 'ambiguous') gemeenteHint.textContent = t.ambiguous;
+          else if (found.kind === 'none') gemeenteHint.textContent = t.unknownGemeente;
           sync();
         }
         const list = names();
         if (list && streetInput.value.trim()) {
           const exact = canonical(streetInput.value, list);
           if (exact) streetInput.value = exact;
-          else if (!list.includes(streetInput.value.trim())) streetHint.textContent = `Not in our list of streets for ${current!.name}. You can still send it; please check the spelling.`;
+          else if (!list.includes(streetInput.value.trim())) streetHint.textContent = t.unknownStreet.replace('{g}', current!.name);
         }
       }
 
       const gemeenteBox = combobox({
         input: gemeenteInput,
         list: document.getElementById('sw-gemeente-list')!,
-        choices: (typed) => (entries ? suggest(entries, typed, 8, (e) => e.label).map((e) => ({ value: e.label, note: e.historic ? '(former gemeente)' : undefined })) : []),
+        choices: (typed) => (entries ? suggest(entries, typed, 8, (e) => e.label).map((e) => ({ value: e.label, note: e.historic ? t.former : undefined })) : []),
         onFocus: loadGemeenten,
         onPick: () => { check(); streetInput.focus(); },     // a picked gemeente: on to the street
       });
@@ -243,7 +241,7 @@ const lookupUrl = import.meta.env.PUBLIC_LOOKUP_URL || 'https://maps.straatwijsh
           remember.checked = false;
           field('name').value = '';
           field('email').value = '';
-          say('Your name and email were removed from this device.', true);
+          say(t.removed, true);
         });
       }
 
@@ -253,7 +251,7 @@ const lookupUrl = import.meta.env.PUBLIC_LOOKUP_URL || 'https://maps.straatwijsh
         data.consent = (form.elements.namedItem('consent') as HTMLInputElement).checked;
         const button = form.querySelector('button')!;
         button.disabled = true;
-        say('Sending…');
+        say(t.sending);
         try {
           const r = await fetch(form.dataset.endpoint!, {
             method: 'POST',
@@ -268,12 +266,12 @@ const lookupUrl = import.meta.env.PUBLIC_LOOKUP_URL || 'https://maps.straatwijsh
             form.reset();
             resetPickers();
             fill();
-            say(j.url ? `Thank you! Your proposal is public as issue #${j.issue}: ${j.url}` : 'Thank you! Your proposal has been received.', true);
+            say(j.url ? t.publicAs.replace('{issue}', j.issue).replace('{url}', j.url) : t.received, true);
           } else {
-            say((messages[j.error] ?? 'Something went wrong on our side. Please try again later, or use the GitHub route.') + (j.codes?.length ? ` (${j.codes.join(', ')})` : ''));
+            say((messages[j.error] ?? t.failed) + (j.codes?.length ? ` (${j.codes.join(', ')})` : ''));
           }
         } catch {
-          say('Could not reach the form service. Please try again later, or use the GitHub route.');
+          say(t.unreachable);
         } finally {
           button.disabled = false;
           (window as any).turnstile?.reset();
@@ -282,5 +280,5 @@ const lookupUrl = import.meta.env.PUBLIC_LOOKUP_URL || 'https://maps.straatwijsh
     </script>
   </>
 ) : (
-  <p><em>The form is not switched on yet.</em></p>
+  <p><em>{t.off}</em></p>
 )}

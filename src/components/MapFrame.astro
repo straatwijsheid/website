@@ -1,11 +1,12 @@
 ---
 import { LinkButton } from '@astrojs/starlight/components';
 import { MAP_URL, framedMapUrl } from '../lib/lang.js';
+const nl = Astro.locals.starlightRoute.locale === 'nl';
 ---
-<LinkButton href={MAP_URL} icon="right-arrow" id="sw-open-map">Open the full map</LinkButton>
+<LinkButton href={MAP_URL} icon="right-arrow" id="sw-open-map">{nl ? 'Open de volledige kaart' : 'Open the full map'}</LinkButton>
 
-<iframe class="sw-embed" id="sw-map" data-src={framedMapUrl('en')} title="Straatwijsheid map" loading="lazy"></iframe>
-<noscript><p>The map needs JavaScript.</p></noscript>
+<iframe class="sw-embed" id="sw-map" data-src={framedMapUrl('en')} title={nl ? 'Straatwijsheid-kaart' : 'Straatwijsheid map'} loading="lazy"></iframe>
+<noscript><p>{nl ? 'De kaart heeft JavaScript nodig.' : 'The map needs JavaScript.'}</p></noscript>
 
 <script>
   import { EVENT, MAP_URL, currentLanguage, framedMapUrl, fullMapUrl } from '../lib/lang.js';

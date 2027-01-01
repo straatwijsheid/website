@@ -1,0 +1,32 @@
+---
+title: Straatwijsheid
+description: Waar zijn Nederlandse straten naar vernoemd? Een open kaart en dataset.
+template: splash
+hero:
+  tagline: Where the streets have a name. Ontdek waar Nederlandse straten naar vernoemd zijn, en help ons de straten te benoemen die we nog niet weten.
+  image:
+    file: ../../../../branding/logo/mark.svg
+  actions:
+    - text: Bekijk de kaart
+      link: /nl/map/
+      icon: right-arrow
+    - text: Help een straat benoemen
+      link: /nl/meedoen/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+Elke straat is vernoemd naar **een persoon, een plaats of een ding**. Straatwijsheid zoekt uit welke van de drie, laat zien hoe zeker we zijn en laat iedereen ons verbeteren.
+
+<div class="sw-kinds">
+  <div class="sw-kind" style="--c: var(--sw-person-base); --t: var(--sw-person-tint); --x: var(--sw-person-text)"><h3>Persoon</h3><p>Schrijvers, wetenschappers, staatslieden, kunstenaars.</p></div>
+  <div class="sw-kind" style="--c: var(--sw-place-base); --t: var(--sw-place-tint); --x: var(--sw-place-text)"><h3>Plaats</h3><p>Steden, streken, kastelen, landschappen.</p></div>
+  <div class="sw-kind" style="--c: var(--sw-thing-base); --t: var(--sw-thing-tint); --x: var(--sw-thing-text)"><h3>Ding of begrip</h3><p>Planten, dieren, ambachten, ideeën.</p></div>
+</div>
+
+<CardGrid>
+  <Card title="Open data" icon="document">De verwerking, de methode en de gegevens zijn open en beschreven. Begin bij [de documentatie (in het Engels)](/docs/).</Card>
+  <Card title="Bewijs, geen gokwerk" icon="approve-check">Elke straat heeft een bewijsniveau, van vastgesteld met externe bronnen tot niet vastgesteld.</Card>
+  <Card title="Iedereen kan helpen" icon="pencil">Je hebt geen GitHub-account nodig. [Doe mee](/nl/meedoen/).</Card>
+</CardGrid>
