@@ -1,0 +1,38 @@
+---
+import { LANGUAGES, TRANSLATED_PAGES } from '../lib/lang.js';
+const show = TRANSLATED_PAGES.includes(Astro.locals.starlightRoute.id);
+---
+{show && (
+  <div class="sw-lang" role="group" aria-label="Language" hidden>
+    {LANGUAGES.map(([code, short, name]) => <button type="button" data-lang={code} lang={code} title={name} aria-label={name}>{short}</button>)}
+  </div>
+)}
+
+<script>
+  import { EVENT, currentLanguage, pickLanguage } from '../lib/lang.js';
+  const group = document.querySelector<HTMLElement>('.sw-lang');
+  if (group) {
+    const buttons = [...group.querySelectorAll<HTMLButtonElement>('button')];
+    const mark = (lang: string) => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    buttons.forEach((b) => b.addEventListener('click', () => pickLanguage(b.dataset.lang)));
+    window.addEventListener(EVENT, (e) => mark((e as CustomEvent).detail));
+    mark(currentLanguage());
+    group.hidden = false;           // without scripts there is nothing to switch
+  }
+</script>
+
+<style>
+  .sw-lang { display: flex; flex: none; margin-inline-start: var(--sw-space-2); }
+  .sw-lang[hidden] { display: none; }
+  button {
+    font: inherit; font-size: var(--sl-text-xs); font-weight: 700; color: inherit; background: none; cursor: pointer;
+    padding: 0.25rem 0.45rem; border: 1px solid transparent; border-radius: var(--sw-radius-sm);
+  }
+  button[aria-pressed='true'] { background: var(--sw-accent); color: var(--sw-accent-ink); }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  /* a phone: leave room for the site name */
+  @media (max-width: 30rem) {
+    .sw-lang { margin-inline-start: 0; }
+    button { padding-inline: 0.2rem; }
+  }
+</style>

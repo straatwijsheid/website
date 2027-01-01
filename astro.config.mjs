@@ -62,6 +62,7 @@ export default defineConfig({
         { icon: 'blueSky', label: 'Bluesky', href: 'https://bsky.app/profile/straatwijsheid.nl' },
         { icon: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/straatwijsheid_nl/' },
       ],
+      components: { Search: './src/components/Search.astro' },
       customCss: [
         './branding/fonts.css',
         './branding/tokens.css',
