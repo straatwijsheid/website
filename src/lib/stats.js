@@ -9,6 +9,10 @@ export const WAY_CLASSES = [['street', 'Streets and roads'], ['path', 'Paths'], 
 export const TIERS = ['Identified, sourced', 'Identified, unverified', 'Kind known from the name', 'Kind inferred from the neighbourhood', 'Not identified'];
 export const GROUPS = [['Identified', [0, 1]], ['Kind known', [2, 3]], ['Not identified', [4]]];
 
+export const LANGUAGES = [['en', 'English'], ['nl', 'Dutch'], ['fy', 'Frisian']];
+export const TEXTS = [['street_descriptions', 'Street descriptions'], ['buurt_themes', 'Buurt themes']];
+export const FRYSLAN = 'Fryslân';   // Frisian is shown for this province and nowhere else
+
 /** The counts file, or null when the published map has none yet (404). Any other failure throws, so that a build never
  *  replaces good pages with empty ones. `source` is an http(s) address or a file path (STATS_URL in the environment). */
 export async function load(source = process.env.STATS_URL || STATS_URL, fetcher = fetch) {
@@ -32,6 +36,21 @@ export function add(list) {
   const out = empty();
   for (const tiers of list) for (const [w] of WAY_CLASSES) tiers[w].forEach((n, i) => (out[w][i] += n));
   return out;
+}
+
+/** Text counts added up, or undefined when the file has none (a map built before it counted texts). */
+export function addTexts(list) {
+  if (!list.length || list.some((t) => !t)) return undefined;
+  return Object.fromEntries(TEXTS.map(([k]) => [k, Object.fromEntries(LANGUAGES.map(([l]) => [l, list.reduce((sum, t) => sum + t[k][l], 0)]))]));
+}
+
+/** For one kind of text at one place: each language's count and share. English is measured against what should have a text (the identified
+ *  streets; for buurt themes nothing, as the themes are what there is), a translation against the English. No base gives no share. */
+export function coverage(node, key, lang) {
+  const t = node.texts[key];
+  const tiers = overall(node.tiers);
+  const base = lang === 'en' ? (key === 'street_descriptions' ? tiers[0] + tiers[1] : 0) : t.en;
+  return { n: t[lang], base, share: base ? t[lang] / base : null };
 }
 
 /** Counts per tier over all way classes. */
@@ -61,9 +80,12 @@ export function tree(data) {
   const provinces = unique([...byProvince].sort(([a], [b]) => a.localeCompare(b, 'nl')).map(([name, list]) => {
     const s = slug(name);
     const children = unique(list.map((g) => ({
-      level: 'gemeente', name: g.name, id: g.id, province: name, slug: slug(g.name), path: `${s}/${slug(g.name)}`, tiers: g.tiers,
+      level: 'gemeente', name: g.name, id: g.id, province: name, slug: slug(g.name), path: `${s}/${slug(g.name)}`, tiers: g.tiers, texts: g.texts,
     })));
-    return { level: 'province', name, slug: s, path: s, tiers: add(children.map((c) => c.tiers)), children };
+    return { level: 'province', name, slug: s, path: s, tiers: add(children.map((c) => c.tiers)), texts: addTexts(children.map((c) => c.texts)), children };
   }));
-  return { level: 'country', name: 'the Netherlands', path: '', tiers: add(provinces.map((p) => p.tiers)), children: provinces };
+  return {
+    level: 'country', name: 'the Netherlands', path: '', tiers: add(provinces.map((p) => p.tiers)), children: provinces,
+    texts: addTexts(provinces.map((p) => p.texts)), distinct: data.distinct_descriptions,
+  };
 }

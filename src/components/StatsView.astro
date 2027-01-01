@@ -1,7 +1,8 @@
 ---
 // One level of the statistics: the Netherlands, a province or a gemeente.
 import TierBar from './TierBar.astro';
-import { GROUPS, TIERS, WAY_CLASSES, num, overall, pct, summary } from '../lib/stats.js';
+import Translations from './Translations.astro';
+import { GROUPS, TIERS, WAY_CLASSES, coverage, num, overall, pct, summary } from '../lib/stats.js';
 import '../styles/stats.css';
 
 const { node, generated } = Astro.props;
@@ -15,6 +16,8 @@ const lists = node.level === 'country'
   ? [['Provinces', 'Province', ranked(node.children), false], ['Gemeenten', 'Gemeente', ranked(node.children.flatMap((p) => p.children)), true]]
   : node.level === 'province' ? [['Gemeenten', 'Gemeente', ranked(node.children), false]] : [];
 const columns = [['identified', 'Identified'], ['sourced', 'Sourced'], ['kind', 'Kind known'], ['streets', 'Streets']];
+if (node.texts) columns.push(['dutch', 'Dutch']);
+const dutch = (c) => (c.texts ? coverage(c, 'street_descriptions', 'nl').share : null);
 ---
 <p class="sw-date">Counts from the map built on {date}.</p>
 
@@ -67,6 +70,8 @@ const columns = [['identified', 'Identified'], ['sourced', 'Sourced'], ['kind', 
   </table>
 </div>
 
+{node.texts && <Translations node={node} />}
+
 {lists.map(([title, label, items, showProvince]) => (
   <section>
     <h2 id={title.toLowerCase()}>{title}</h2>
@@ -84,9 +89,10 @@ const columns = [['identified', 'Identified'], ['sourced', 'Sourced'], ['kind', 
         </thead>
         <tbody>
           {items.map((c) => (
-            <tr data-name={c.name} data-province={c.province} data-streets={c.s.n} data-identified={c.s.identified} data-sourced={c.s.sourced} data-kind={c.s.kind}>
+            <tr data-name={c.name} data-province={c.province} data-streets={c.s.n} data-identified={c.s.identified} data-sourced={c.s.sourced} data-kind={c.s.kind} data-dutch={node.texts ? dutch(c) ?? -1 : undefined}>
               <th scope="row"><a href={`/stats/${c.path}/`}>{c.name}</a><TierBar shares={c.s.shares} small /></th>
               <td><strong>{pct(c.s.identified)}</strong></td><td>{pct(c.s.sourced)}</td><td>{pct(c.s.kind)}</td><td>{num(c.s.n)}</td>
+              {node.texts && <td>{dutch(c) === null ? '–' : pct(dutch(c))}</td>}
               {showProvince && <td>{c.province}</td>}
             </tr>
           ))}

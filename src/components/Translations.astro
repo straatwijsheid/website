@@ -1,0 +1,46 @@
+---
+// How much of the long-form text exists per language. Frisian only for Fryslân: a column there, one line on the national page.
+import { FRYSLAN, LANGUAGES, TEXTS, coverage, num, pct } from '../lib/stats.js';
+
+const { node } = Astro.props;
+const frisian = node.name === FRYSLAN || node.province === FRYSLAN;
+const languages = LANGUAGES.filter(([l]) => l !== 'fy' || frisian);
+const fryslan = node.level === 'country' ? node.children.find((p) => p.name === FRYSLAN) : undefined;
+const share = (c) => (c.share === null ? '–' : pct(c.share));
+---
+<h2 id="translations">Translations</h2>
+<div class="sw-scroll" role="region" aria-label="Texts by language" tabindex="0">
+  <table class="sw-table">
+    <thead>
+      <tr><th scope="col">Text</th>{languages.map(([, label]) => <th scope="col">{label}</th>)}</tr>
+    </thead>
+    <tbody>
+      {TEXTS.map(([key, label]) => (
+        <tr>
+          <th scope="row">{label}</th>
+          {languages.map(([lang]) => {
+            const c = coverage(node, key, lang);
+            // English buurt themes have no share: the themes there are, are what the other languages are measured against
+            return lang === 'en' && !c.base ? <td>{num(c.n)}</td> : <td>{share(c)}<small>{num(c.n)} of {num(c.base)}</small></td>;
+          })}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+{fryslan?.texts && (
+  <p>
+    Frisian (Fryslân): {share(coverage(fryslan, 'street_descriptions', 'fy'))} of <a href={`/stats/${fryslan.path}/`}>Fryslân</a>'s street
+    descriptions and {share(coverage(fryslan, 'buurt_themes', 'fy'))} of its buurt themes.
+  </p>
+)}
+{node.level === 'country' && node.distinct && (
+  <p>
+    Many streets share a description. There are {num(node.distinct.all.en)} different English ones, and {num(node.distinct.all.nl)} of them have
+    a Dutch version{node.distinct.fryslan && `; in Fryslân, ${num(node.distinct.fryslan.fy)} of ${num(node.distinct.fryslan.en)} have a Frisian one`}.
+  </p>
+)}
+<p>
+  English street descriptions are counted against identified streets; Dutch{frisian && ' and Frisian'} against the texts there are in English.
+  Where a translation is missing, the map shows another language, which is not counted here. Street names are not translated.
+</p>
