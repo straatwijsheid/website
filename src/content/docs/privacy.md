@@ -3,7 +3,7 @@ title: Privacy
 description: What data Straatwijsheid collects, why, who can see it and how to have it removed.
 ---
 
-*Last updated 10 December 2026 (the map's files).*
+*Last updated 1 January 2027 (Dutch pages).* A [summary in Dutch](/nl/privacy/) is available.
 
 Straatwijsheid is a hobby project and an open dataset. It collects as little as possible.
 
@@ -17,7 +17,7 @@ The site is hosted on GitHub Pages. GitHub receives your IP address when you loa
 
 I measure visits with [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/). It sets no cookies and does not track you across sites or build a profile of you. I see page views, referring sites, countries, browsers and page-speed figures in aggregate. Your IP address is not stored in the statistics I see.
 
-The map is loaded in a frame from `maps.straatwijsheid.nl`, which is also hosted on GitHub Pages. Its streets, search lists, scripts and fonts all come from that one site; it loads no scripts from other services except the visit counter above. The background map comes from OpenStreetMap's tile servers, which receive your IP address and the area you are viewing. The map keeps your view in the address bar (`#zoom/lat/lon`). It is available in English, Dutch and Frisian and starts in the language your browser asks for; that preference is read in your browser and not sent anywhere. If you pick a language yourself, your choice is saved in your browser's storage (`localStorage`) so that the map opens in it next time. It is the only thing the map saves there, and clearing your browser's site data removes it. This website's [map page](/map/) has its own language selector, which works the same way: it passes the language to the framed map, and saves a choice you make in this website's `localStorage`.
+The map is loaded in a frame from `maps.straatwijsheid.nl`, which is also hosted on GitHub Pages. Its streets, search lists, scripts and fonts all come from that one site; it loads no scripts from other services except the visit counter above. The background map comes from OpenStreetMap's tile servers, which receive your IP address and the area you are viewing. The map keeps your view in the address bar (`#zoom/lat/lon`). It is available in English, Dutch and Frisian and starts in the language your browser asks for; that preference is read in your browser and not sent anywhere. If you pick a language yourself, your choice is saved in your browser's storage (`localStorage`) so that the map opens in it next time. It is the only thing the map saves there, and clearing your browser's site data removes it. This website has its own language selector on the pages that exist in Dutch. It works the same way: it saves a choice you make in this website's `localStorage`, and on the [map page](/map/) passes the language to the framed map.
 
 The site uses no advertising and no social-media trackers. Your light or dark preference is kept in your browser only.
 

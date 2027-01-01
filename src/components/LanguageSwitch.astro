@@ -1,22 +1,36 @@
 ---
-import { LANGUAGES, TRANSLATED_PAGES } from '../lib/lang.js';
-const show = TRANSLATED_PAGES.includes(Astro.locals.starlightRoute.id);
+import { FRISIAN_PAGES, LANGUAGES, TRANSLATED_PAGES, pageId } from '../lib/lang.js';
+const id = pageId(Astro.locals.starlightRoute.id);
+const show = TRANSLATED_PAGES.includes(id);
+const languages = LANGUAGES.filter(([code]) => code !== 'fy' || FRISIAN_PAGES.includes(id));
 ---
 {show && (
-  <div class="sw-lang" role="group" aria-label="Language" hidden>
-    {LANGUAGES.map(([code, short, name]) => <button type="button" data-lang={code} lang={code} title={name} aria-label={name}>{short}</button>)}
+  <div class="sw-lang" role="group" aria-label="Language" data-page={id} hidden>
+    {languages.map(([code, short, name]) => <button type="button" data-lang={code} lang={code} title={name} aria-label={name}>{short}</button>)}
   </div>
 )}
 
 <script>
-  import { EVENT, currentLanguage, pickLanguage } from '../lib/lang.js';
+  import { EVENT, currentLanguage, isDutchPath, pagePath, pickLanguage } from '../lib/lang.js';
   const group = document.querySelector<HTMLElement>('.sw-lang');
   if (group) {
     const buttons = [...group.querySelectorAll<HTMLButtonElement>('button')];
+    // The map page marks the map's language; the others mark the language of their own text.
+    const onMap = group.dataset.page === 'map';
     const mark = (lang: string) => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-    buttons.forEach((b) => b.addEventListener('click', () => pickLanguage(b.dataset.lang)));
+    buttons.forEach((b) => b.addEventListener('click', () => {
+      const lang = b.dataset.lang!;
+      pickLanguage(lang);
+      const path = pagePath(group.dataset.page, lang);
+      if (path !== location.pathname) {
+        const query = new URLSearchParams(location.search);     // what a link filled in (the form) stays
+        if (query.has('lang')) query.set('lang', lang);
+        else if (lang === 'fy') query.set('lang', lang);
+        location.assign(`${path}${query.size ? `?${query}` : ''}${location.hash}`);
+      }
+    }));
     window.addEventListener(EVENT, (e) => mark((e as CustomEvent).detail));
-    mark(currentLanguage());
+    mark(onMap ? currentLanguage() : isDutchPath(location.pathname) ? 'nl' : 'en');
     group.hidden = false;           // without scripts there is nothing to switch
   }
 </script>

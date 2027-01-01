@@ -4,9 +4,20 @@ export const LANGUAGES = [['en', 'EN', 'English'], ['nl', 'NL', 'Nederlands'], [
 export const STORAGE_KEY = 'sw-lang';
 export const EVENT = 'sw-lang';          // on window, detail = the new language
 export const MAP_URL = 'https://maps.straatwijsheid.nl/';
-// The pages that have something in another language, by Starlight route id. The selector shows only on these. Page text is not
-// translated yet (website#11): add pages here as they are.
-export const TRANSLATED_PAGES = ['map'];
+// The pages that exist in Dutch, by route id without the /nl prefix ('' is the home page). The selector shows only on these.
+// A page added in src/content/docs/nl/ must be listed here too (test/lang.test.js checks that).
+export const TRANSLATED_PAGES = ['', 'map', 'meedoen', 'privacy'];
+// The map's own text is also in Frisian; the pages are not.
+export const FRISIAN_PAGES = ['map'];
+
+export const pageId = (routeId) => String(routeId || '').replace(/^nl(\/|$)/, '').replace(/^index$/, '');
+export const isDutchPath = (pathname) => /^\/nl(\/|$)/.test(pathname);
+// The same page's address in the language picked: Dutch has its own address, English and Frisian share the other.
+export const pagePath = (id, lang) => `${lang === 'nl' ? '/nl' : ''}/${id ? `${id}/` : ''}`;
+export function inSitemap(url) {
+  const { pathname } = new URL(url);
+  return !isDutchPath(pathname) || TRANSLATED_PAGES.includes(pageId(pathname.replace(/^\/|\/$/g, '')));
+}
 
 // Which language opens: the address, the saved choice, the browser's preferences, English. Anything unknown is skipped.
 export function chooseLanguage(asked, saved, preferred) {
@@ -19,8 +30,10 @@ export function savedLanguage() {
   try { return window.localStorage.getItem(STORAGE_KEY); } catch { return null; }   // blocked storage throws
 }
 
+// A Dutch address is Dutch, whatever was saved before.
 export function currentLanguage() {
-  return chooseLanguage(new URLSearchParams(location.search).get('lang'), savedLanguage(), navigator.languages);
+  const asked = new URLSearchParams(location.search).get('lang') || (isDutchPath(location.pathname) ? 'nl' : null);
+  return chooseLanguage(asked, savedLanguage(), navigator.languages);
 }
 
 // A language the visitor picked: saved, put in the address if it names one (or a reload would go back), and announced.
