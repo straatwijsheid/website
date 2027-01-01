@@ -4,10 +4,8 @@ description: Every street in the covered gemeenten, coloured by what it is named
 template: splash
 ---
 
-import { LinkButton } from '@astrojs/starlight/components';
+import MapFrame from '../../components/MapFrame.astro';
 
-<LinkButton href="https://maps.straatwijsheid.nl/" icon="right-arrow">Open the full map</LinkButton>
-
-<iframe class="sw-embed" src="https://maps.straatwijsheid.nl/?embed=1" title="Straatwijsheid map" loading="lazy"></iframe>
+<MapFrame />
 
 A street in colour has an identified namesake; grey streets are not yet identified. Streets appear once you zoom in to about neighbourhood level (the map has a button for it). The map needs a browser with WebGL2, which every current browser has. Search for a street or place, or click a neighbourhood to add its gemeente (on a touchscreen, tap it and then confirm).

@@ -13,7 +13,9 @@ npm run tokens    # regenerate branding/tokens.css and fonts.css, check contrast
 - `src/styles/theme.css` maps the tokens onto Starlight.
 - `src/content/docs/` holds the pages. English is the root locale; a Dutch translation can be added as a `nl` locale later.
 - The statistics pages (`/stats/`) are generated at build time from `data/stats/v1/gemeenten.json` of the published map, so the nightly build follows a new map release. Set `STATS_URL` to another address or a local file (`../straatwijsheid/build/output/data/stats/v1/gemeenten.json`) to try other figures; `node --test test/*.test.js` runs the tests.
-- The map is embedded from <https://maps.straatwijsheid.nl/?embed=1> (the map's address options are in its guide, `/docs/map-guide/`).
+- The map is embedded from <https://maps.straatwijsheid.nl/?embed=1&lang=…> (the map's address options are in its guide, `/docs/map-guide/`).
+- The language selector (`src/lib/lang.js`, `LanguageSwitch.astro`) shows on the pages listed in `TRANSLATED_PAGES`, for now the
+  map page. It tells the framed map the language; page text is still English (website#11).
 - Planned: documentation synced from the code and knowledge repositories, and the contribution form (a Cloudflare Worker that opens issues in a private repository).
 
 ## Brand assets

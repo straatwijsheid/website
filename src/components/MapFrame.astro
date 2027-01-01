@@ -1,0 +1,30 @@
+---
+import { LinkButton } from '@astrojs/starlight/components';
+import { MAP_URL, framedMapUrl } from '../lib/lang.js';
+---
+<LinkButton href={MAP_URL} icon="right-arrow" id="sw-open-map">Open the full map</LinkButton>
+
+<iframe class="sw-embed" id="sw-map" data-src={framedMapUrl('en')} title="Straatwijsheid map" loading="lazy"></iframe>
+<noscript><p>The map needs JavaScript.</p></noscript>
+
+<script>
+  import { EVENT, MAP_URL, currentLanguage, framedMapUrl, fullMapUrl } from '../lib/lang.js';
+  // The frame gets the language in its address, which also hides the map's own selector; later changes are sent as a message, so
+  // the view is kept.
+  const frame = document.querySelector<HTMLIFrameElement>('#sw-map');
+  const link = document.querySelector<HTMLAnchorElement>('#sw-open-map');
+  if (frame && link) {
+    let lang = currentLanguage();
+    const send = () => frame.contentWindow?.postMessage({ type: 'sw-lang', lang }, new URL(MAP_URL).origin);
+    const first = framedMapUrl(lang);
+    link.href = fullMapUrl(lang);
+    window.addEventListener(EVENT, (e) => {
+      lang = (e as CustomEvent).detail;
+      link.href = fullMapUrl(lang);
+      send();
+    });
+    // a switch made while the map was still loading
+    frame.addEventListener('load', () => { if (framedMapUrl(lang) !== first) send(); });
+    frame.src = first;
+  }
+</script>
